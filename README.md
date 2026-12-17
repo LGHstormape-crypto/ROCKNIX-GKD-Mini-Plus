@@ -2,6 +2,13 @@
 
 ---
 
+> [!IMPORTANT]
+> **GameKiddy GKD Mini Plus Fork**（RK3566 / 1 GB RAM / 640×480），基于上游 `ROCKNIX/distribution @ c445081a59518f37d9776e5412dd7b14910696f7` 适配。
+>
+> **硬件安全红线**：**严禁使用 ROCKNIX 自带的 U-Boot 启动本机**（会错误配置 RK809 电压域），必须使用原厂 V5.3 引导区（`0x8000..16 MiB`）。
+>
+> 构建、精确清包、镜像校验与原厂引导区提取说明请见：**[gkd-image/README.md](gkd-image/README.md)**。
+
 ROCKNIX is an immutable Linux distribution for handheld gaming devices developed by a small community of enthusiasts.  Our goal is to produce an operating system that has the features and capabilities that we need, and to have fun as we develop it.
 
 ## Features

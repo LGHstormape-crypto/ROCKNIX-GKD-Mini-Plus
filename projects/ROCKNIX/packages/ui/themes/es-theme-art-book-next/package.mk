@@ -17,7 +17,9 @@ makeinstall_target() {
     # GKD (640x480): the system artwork is 454x1080, decoded at full size every time ES loads it
     # (start, and again after each game). Same images shrunk to 480 px tall (gkd/shrink_theme.py,
     # made from this PKG_VERSION): returning from a game ~0.7 s faster, no visible difference.
-    tar -xf ${PKG_DIR}/gkd/shrunk-480.tar -C ${INSTALL}/usr/share/themes/${PKG_NAME}
+    if [ -f "${PKG_DIR}/gkd/shrunk-480.tar" ]; then
+      tar -xf ${PKG_DIR}/gkd/shrunk-480.tar -C ${INSTALL}/usr/share/themes/${PKG_NAME}
+    fi
     # GKD: artwork for the RPGMZ system (PocketMZ, RPG Maker MV/MZ): party portraits from a
     # screenshot of 救済の魔女メモワールと精神迷宮 (ミゼレーレノービス, RPG Maker MZ), already
     # 480 px tall. No logo SVG (the game list keeps its text header): on the system view the name
