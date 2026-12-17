@@ -1,0 +1,27 @@
+--- a/core/ui/gui.cpp	2026-11-05 18:03:45.743898370 +0900
++++ b/core/ui/gui.cpp	2026-11-05 18:03:45.757966593 +0900
+@@ -21,6 +21,7 @@
+ #include "cfg/cfg.h"
+ #include "imgui.h"
+ #include "imgui_stdlib.h"
++#include <cstdlib>
+ #include "network/net_handshake.h"
+ #include "network/ice.h"
+ #include "input/gamepad_device.h"
+@@ -332,9 +333,14 @@
+ 
+ 	// shows a popup navigation window even in game because of the OSD
+ 	//io.AddKeyEvent(ImGuiKey_GamepadFaceLeft, ((kcode[0] & DC_BTN_X) == 0));
+-	io.AddKeyEvent(ImGuiKey_GamepadFaceRight, ((kcode[0] & DC_BTN_B) == 0));
++	// FLYCAST_NAV_SWAP_AB: for pads with A on the right (Nintendo layout). The buttons stay
++	// positional in games (bottom = Dreamcast A), but menus confirm with the button labelled A.
++	static const bool navSwapAB = std::getenv("FLYCAST_NAV_SWAP_AB") != nullptr;
++	const u32 navCancel = navSwapAB ? DC_BTN_A : DC_BTN_B;
++	const u32 navActivate = navSwapAB ? DC_BTN_B : DC_BTN_A;
++	io.AddKeyEvent(ImGuiKey_GamepadFaceRight, ((kcode[0] & navCancel) == 0));
+ 	io.AddKeyEvent(ImGuiKey_GamepadFaceUp, ((kcode[0] & DC_BTN_Y) == 0));
+-	io.AddKeyEvent(ImGuiKey_GamepadFaceDown, ((kcode[0] & DC_BTN_A) == 0));
++	io.AddKeyEvent(ImGuiKey_GamepadFaceDown, ((kcode[0] & navActivate) == 0));
+ 	io.AddKeyEvent(ImGuiKey_GamepadDpadLeft, ((kcode[0] & DC_DPAD_LEFT) == 0));
+ 	io.AddKeyEvent(ImGuiKey_GamepadDpadRight, ((kcode[0] & DC_DPAD_RIGHT) == 0));
+ 	io.AddKeyEvent(ImGuiKey_GamepadDpadUp, ((kcode[0] & DC_DPAD_UP) == 0));

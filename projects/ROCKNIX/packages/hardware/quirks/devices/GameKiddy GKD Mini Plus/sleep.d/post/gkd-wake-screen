@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: run by /usr/lib/systemd/system-sleep/sleep after resume.
+# If the EmulationStation screensaver was on when the device went to sleep (backlight off, see
+# bin/screensaver-start), the power key that woke it is no input for ES and the screen stayed
+# black. Tap F24 (bound to nothing in ES or RetroArch): any key ends the screensaver.
+
+grep -q '^4$' /sys/class/backlight/*/bl_power 2>/dev/null || exit 0
+BIN="$(dirname "$(readlink -f "$0")")/../../bin"
+nohup /usr/bin/python3 "${BIN}/gkd-tapkey" >/dev/null 2>&1 &

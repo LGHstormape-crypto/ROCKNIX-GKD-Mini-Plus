@@ -1,0 +1,220 @@
+From: GKD Mini Plus port
+Subject: [PATCH] power: supply: rk817: gauge-only mode for the RK809
+
+The RK809 has the RK817 fuel gauge but no charger. Leave the RK817
+charger registers alone, register no charger supply or plug irqs, and
+take plug/charge state from the external charger listed in the
+battery node's "power-supplies" property (bq25892 on the GKD Mini Plus).
+---
+--- a/drivers/power/supply/rk817_charger.c	2026-10-23 15:55:43.705670300 +0900
++++ b/drivers/power/supply/rk817_charger.c	2026-10-28 02:54:04.311831200 +0900
+@@ -56,6 +56,14 @@
+ 	bool battery_present;
+ 
+ 	/*
++	 * The RK809 has the fuel gauge but no charger: an external charger
++	 * (listed in the "power-supplies" property) reports plug and charge
++	 * state, and the RK817 charger registers must be left alone.
++	 */
++	bool gauge_only;
++	bool monitor_ready;
++
++	/*
+ 	 * voltage_k and voltage_b values are used to calibrate the ADC
+ 	 * voltage readings. While they are documented in the BSP kernel and
+ 	 * datasheet as voltage_k and voltage_b, there is no further
+@@ -390,6 +398,25 @@
+ 	return vol;
+ }
+ 
++/* Plug and charge state from the external charger of a gauge-only RK809. */
++static void rk817_read_supplier_status(struct rk817_charger *charger)
++{
++	union power_supply_propval val;
++
++	charger->plugged_in = power_supply_am_i_supplied(charger->bat_ps) > 0;
++	charger->charge_status = CHRG_OFF;
++	if (!charger->plugged_in ||
++	    power_supply_get_property_from_supplier(charger->bat_ps,
++						    POWER_SUPPLY_PROP_STATUS,
++						    &val))
++		return;
++
++	if (val.intval == POWER_SUPPLY_STATUS_CHARGING)
++		charger->charge_status = CC_OR_CV_CHRG;
++	else if (val.intval == POWER_SUPPLY_STATUS_FULL)
++		charger->charge_status = CHARGE_FINISH;
++}
++
+ static void rk817_read_props(struct rk817_charger *charger)
+ {
+ 	int tmp, reg;
+@@ -437,6 +464,17 @@
+ 	tmp = (short int)get_unaligned_be16(bulk_reg);
+ 	charger->cur_avg_ua = ADC_TO_CURRENT(tmp, charger->res_div);
+ 
++	if (charger->gauge_only) {
++		charger->max_chg_cur_ua =
++			charger->bat_info->constant_charge_current_max_ua;
++		charger->max_chg_volt_uv =
++			charger->bat_info->constant_charge_voltage_max_uv;
++		charger->battery_present = true;
++		rk817_read_supplier_status(charger);
++		charger->charger_input_volt_avg_uv = 0;
++		goto relax;
++	}
++
+ 	/*
+ 	 * Update the max charge current. This value shouldn't change, but we
+ 	 * can read it to report what the PMIC says it is instead of simply
+@@ -485,6 +523,7 @@
+ 		charger->charger_input_volt_avg_uv = 0;
+ 	}
+ 
++relax:
+ 	charger->relax_voltage_uv = rk817_bat_relax_voltage_uv(charger, true);
+ 
+ 	/* Calibrate battery capacity and soc. */
+@@ -502,6 +541,21 @@
+ 		val->intval = charger->battery_present;
+ 		break;
+ 	case POWER_SUPPLY_PROP_STATUS:
++		/*
++		 * With the external charger plugged in, report its state: once
++		 * charging terminates the gauge current hovers around zero and
++		 * would otherwise read as discharging.
++		 */
++		if (charger->gauge_only && charger->plugged_in) {
++			if (charger->charge_status == CC_OR_CV_CHRG)
++				val->intval = POWER_SUPPLY_STATUS_CHARGING;
++			else if (charger->charge_status == CHARGE_FINISH ||
++				 charger->soc >= 95000)
++				val->intval = POWER_SUPPLY_STATUS_FULL;
++			else
++				val->intval = POWER_SUPPLY_STATUS_NOT_CHARGING;
++			break;
++		}
+ 		if (charger->cur_avg_ua < 0) {
+ 			val->intval = POWER_SUPPLY_STATUS_DISCHARGING;
+ 			break;
+@@ -747,6 +801,15 @@
+ 	}
+ }
+ 
++/* The external charger of a gauge-only RK809 changed: refresh right away. */
++static void rk817_bat_external_power_changed(struct power_supply *ps)
++{
++	struct rk817_charger *charger = power_supply_get_drvdata(ps);
++
++	if (charger->gauge_only && charger->monitor_ready)
++		mod_delayed_work(system_percpu_wq, &charger->work, 0);
++}
++
+ static const struct power_supply_desc rk817_bat_desc = {
+ 	.name = "battery",
+ 	.type = POWER_SUPPLY_TYPE_BATTERY,
+@@ -755,6 +818,7 @@
+ 	.num_properties = ARRAY_SIZE(rk817_bat_props),
+ 	.get_property = rk817_bat_get_prop,
+ 	.set_property = rk817_bat_set_prop,
++	.external_power_changed = rk817_bat_external_power_changed,
+ };
+ 
+ static const struct power_supply_desc rk817_chg_desc = {
+@@ -989,8 +1053,12 @@
+ 	u8 bulk_reg[2];
+ 
+ 	/* Get initial plug state */
+-	regmap_read(rk808->regmap, RK817_SYS_STS, &tmp);
+-	charger->plugged_in = (tmp & RK817_PLUG_IN_STS);
++	if (charger->gauge_only) {
++		rk817_read_supplier_status(charger);
++	} else {
++		regmap_read(rk808->regmap, RK817_SYS_STS, &tmp);
++		charger->plugged_in = (tmp & RK817_PLUG_IN_STS);
++	}
+ 
+ 	/*
+ 	 * Turn on all ADC functions to measure battery, USB, and sys voltage,
+@@ -1033,6 +1101,9 @@
+ 	 */
+ 	regmap_write(rk808->regmap, RK817_GAS_GAUGE_OCV_THRE_VOL, 0xff);
+ 
++	if (charger->gauge_only)
++		return rk817_read_or_set_full_charge_on_boot(charger, bat_info);
++
+ 	/*
+ 	 * Set maximum charging voltage to battery max voltage. Trying to be
+ 	 * incredibly safe with these value, as setting them wrong could
+@@ -1212,6 +1283,7 @@
+ 		return -ENOMEM;
+ 
+ 	charger->rk808 = rk808;
++	charger->gauge_only = rk808->variant == RK809_ID;
+ 
+ 	charger->dev = &pdev->dev;
+ 	platform_set_drvdata(pdev, charger);
+@@ -1264,15 +1336,19 @@
+ 
+ 	charger->bat_ps = devm_power_supply_register(&pdev->dev,
+ 						     &rk817_bat_desc, &pscfg);
++	/* -EPROBE_DEFER until the external charger of a gauge-only RK809 is up */
+ 	if (IS_ERR(charger->bat_ps))
+-		return dev_err_probe(dev, -EINVAL,
++		return dev_err_probe(dev, PTR_ERR(charger->bat_ps),
+ 				     "Battery failed to probe\n");
+ 
+-	charger->chg_ps = devm_power_supply_register(&pdev->dev,
+-						     &rk817_chg_desc, &pscfg);
+-	if (IS_ERR(charger->chg_ps))
+-		return dev_err_probe(dev, -EINVAL,
+-				     "Charger failed to probe\n");
++	if (!charger->gauge_only) {
++		charger->chg_ps = devm_power_supply_register(&pdev->dev,
++							     &rk817_chg_desc,
++							     &pscfg);
++		if (IS_ERR(charger->chg_ps))
++			return dev_err_probe(dev, -EINVAL,
++					     "Charger failed to probe\n");
++	}
+ 
+ 	ret = power_supply_get_battery_info(charger->bat_ps,
+ 					    &bat_info);
+@@ -1312,6 +1388,9 @@
+ 	if (ret)
+ 		return ret;
+ 
++	if (charger->gauge_only)
++		goto monitor;
++
+ 	plugin_irq = platform_get_irq(pdev, 0);
+ 	if (plugin_irq < 0)
+ 		return plugin_irq;
+@@ -1338,10 +1417,12 @@
+ 				     "plug_out_irq request failed!\n");
+ 	}
+ 
++monitor:
+ 	ret = devm_delayed_work_autocancel(&pdev->dev, &charger->work,
+ 					   rk817_charging_monitor);
+ 	if (ret)
+ 		return ret;
++	charger->monitor_ready = true;
+ 
+ 	/* Force the first update immediately. */
+ 	mod_delayed_work(system_percpu_wq, &charger->work, 0);
+@@ -1366,8 +1447,12 @@
+ 	if (!charger->battery_present || elapsed <= 0)
+ 		return;
+ 
+-	regmap_read(rk808->regmap, RK817_SYS_STS, &sts);
+-	charger->plugged_in = (sts & RK817_PLUG_IN_STS);
++	if (charger->gauge_only) {
++		rk817_read_supplier_status(charger);
++	} else {
++		regmap_read(rk808->regmap, RK817_SYS_STS, &sts);
++		charger->plugged_in = (sts & RK817_PLUG_IN_STS);
++	}
+ 
+ 	/* Start from what the counter did during sleep, not the pre-sleep soc. */
+ 	regmap_bulk_read(rk808->regmap, RK817_GAS_GAUGE_Q_PRES_H3,

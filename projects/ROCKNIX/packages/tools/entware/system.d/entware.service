@@ -2,7 +2,8 @@
 Description=Entware service
 After=systemd-tmpfiles-setup.service network-online.target
 Before=kodi.service
-Requires=network-online.target
+# Do not pull in network-online.target: multi-user.target (and the UI after it) would wait
+# for Wi-Fi on every boot, also when Entware is not installed.
 ConditionPathExists=/opt/etc/init.d/rc.unslung
 
 [Service]

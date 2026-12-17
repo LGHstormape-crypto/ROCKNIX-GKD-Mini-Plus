@@ -1,6 +1,8 @@
 [Unit]
 Description=Samba SMB Daemon
-Wants=network-online.target nmbd.service avahi-daemon.service
+# Do not pull in network-online.target: multi-user.target (and the UI after it) would wait
+# for Wi-Fi on every boot. Samba is started later by the network services autostart script.
+Wants=nmbd.service avahi-daemon.service
 After=network-online.target nmbd.service avahi-daemon.service
 ConditionPathExists=!/storage/.cache/services/samba.disabled
 ConditionPathExists=/run/samba/smb.conf

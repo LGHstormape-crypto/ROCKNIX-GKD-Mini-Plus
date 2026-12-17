@@ -1,0 +1,26 @@
+--- a/core/ui/settings_general.cpp	2026-11-05 18:44:28.727679874 +0900
++++ b/core/ui/settings_general.cpp	2026-11-05 18:44:28.747161604 +0900
+@@ -191,7 +191,9 @@
+ 		{ T("System Default"), "" },
+ 		{ "English", "en" },
+ 		{ "Français", "fr" },
+-		{ "Magyar", "hu" },
++		// ROCKNIX: Simplified Chinese (its .po is filled in by the package) instead of the partly
++		// translated Hungarian, to keep the list short.
++		{ "简体中文", "zh_CN" },
+ 		{ "日本語", "ja" },
+ 		{ "Português (Brasil)", "pt_BR" },
+ 		{ "Svenska", "sv" },
+--- a/core/ui/gui_font.cpp	2026-11-05 18:44:28.732715959 +0900
++++ b/core/ui/gui_font.cpp	2026-11-05 18:44:28.747292398 +0900
+@@ -435,6 +435,10 @@
+ 		ImGui::GetIO().Fonts->AddFontFromFileTTF(emojiPath.c_str(), fontSize, &emojiBoldConfig);
+ 	}
+ 	
++	// fontconfig returns its best match (e.g. DejaVu) for a missing family and the first loaded "cjk"
++	// entry wins, so look up the Simplified Chinese face first: some images only ship that one.
++	registerFont(fonts,		{ .lang="cjk", .fcNames={ "Noto Sans CJK SC:medium", "Noto Sans CJK SC:regular" }, .size=fontSize * 1.05f });
++	registerFont(boldFonts,	{ .lang="cjk", .fcNames={ "Noto Sans CJK SC:bold" }, .size=fontSize * 1.05f });
+ 	registerFont(fonts,		{ .lang="cjk", .fcNames={ "Noto Sans CJK JP:medium", "Noto Sans CJK JP:regular" }, .size=fontSize * 1.05f });
+ 	registerFont(boldFonts,	{ .lang="cjk", .fcNames={ "Noto Sans CJK JP:bold" }, .size=fontSize * 1.05f });
+ 	registerFont({&fonts, &boldFonts}, { .lang="cjk", .fcNames={ "Droid Sans Fallback" }, .size=fontSize * 1.2f });

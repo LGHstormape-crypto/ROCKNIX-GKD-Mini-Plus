@@ -1,0 +1,56 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: Dreamcast defaults for the RK3566 (tested with Ikaruga).
+# Applied once (gkd.defaults.dreamcast), only where the user has not set a value yet.
+#  - turbo mode (1.992 GHz OPP, stock voltage) and CPU/GPU at full speed while playing
+#  - Flycast standalone by default
+#  - lighter flycast options with frame skipping on "more", larger audio latency against crackling
+
+. /etc/profile.d/001-functions
+
+[ "$(get_setting gkd.defaults.dreamcast)" = "1" ] && exit 0
+
+default_setting() {
+  [ -n "$(get_setting "${1}")" ] || set_setting "${1}" "${2}"
+}
+
+default_setting enable.turbo-mode 1
+default_setting dreamcast.cpugovernor performance
+default_setting dreamcast.gpuperf performance
+default_setting dreamcast.audiolatency 64
+default_setting dreamcast.emulator flycast
+default_setting dreamcast.core flycast-sa
+
+# RetroArch flycast cores: used for the first run, before a per-core .opt file exists.
+OPTS=/storage/.config/retroarch/retroarch-core-options.cfg
+if [ -f "${OPTS}" ]
+then
+  while read -r KEY VALUE
+  do
+    grep -q "^${KEY} = " "${OPTS}" || echo "${KEY} = \"${VALUE}\"" >>"${OPTS}"
+  done <<'EOF'
+flycast_alpha_sorting per-strip (fast, least accurate)
+flycast_anisotropic_filtering 1
+flycast_enable_dsp disabled
+flycast_auto_skip_frame more
+flycast_synchronous_rendering disabled
+flycast_delay_frame_swapping disabled
+flycast_threaded_rendering enabled
+flycast_internal_resolution 640x480
+flycast2021_alpha_sorting per-strip (fast, least accurate)
+flycast2021_enable_dsp disabled
+flycast2021_synchronous_rendering disabled
+flycast2021_delay_frame_swapping disabled
+flycast2021_threaded_rendering enabled
+flycast2021_internal_resolution 640x480
+EOF
+fi
+
+# Flycast standalone
+EMU=/storage/.config/flycast/emu.cfg
+if [ -f "${EMU}" ]
+then
+  sed -i 's/^pvr.AutoSkipFrame = .*/pvr.AutoSkipFrame = 2/; s/^rend.DelayFrameSwapping = .*/rend.DelayFrameSwapping = no/' "${EMU}"
+fi
+
+set_setting gkd.defaults.dreamcast 1

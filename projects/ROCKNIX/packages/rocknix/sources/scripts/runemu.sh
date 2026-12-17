@@ -211,6 +211,8 @@ case ${EMULATOR} in
         PATH="$JAVA_HOME/bin:$PATH"
         export PATH
         export _JAVA_OPTIONS="-Djava.awt.headless=true"
+        # GKD: a UTF-8 locale, or Java writes every non-ASCII game name (its save folder) as "????".
+        export LC_ALL=en_US.UTF-8
       ;;
       easyrpg*)
         # easyrpg needs runtime files to be downloaded on the first run
@@ -311,6 +313,9 @@ case ${EMULATOR} in
         chmod +x "${ROMNAME}"
         sed -i "/^ACTIVE_GAME=/c\ACTIVE_GAME=\"${ROMNAME}\"" /storage/.config/PortMaster/mapper.txt
         sed -i "/^ACTIVE_PLATFORM=/c\ACTIVE_PLATFORM=\"${PLATFORM}\"" /storage/.config/PortMaster/mapper.txt
+        # Ports run their own binaries, so there is no process name for the global kill:
+        # end everything this script starts instead (see execute_kill in input_sense).
+        set_kill set "tree $$"
       ;;
       "windows")
         RUNTHIS='${EMUPERF} ${RUN_SHELL} "${ROMNAME}"'
@@ -401,7 +406,7 @@ ${VERBOSE} && log $0 "Set emulation performance mode to (${CPU_GOVERNOR})"
 ${CPU_GOVERNOR}
 
 ### Check whether MangoHud is supported and enabled
-if [ "${DEVICE_MANGOHUD_SUPPORT}" == "true" ]; then
+if [ "${DEVICE_MANGOHUD_SUPPORT}" == "true" ] && [ "${EMULATOR}" != "yabasanshiro" ]; then
   MANGOHUD_ENABLED=$(get_setting "rocknix.mangohud.enabled"  "${PLATFORM}" "${ROMNAME##*/}")
   if [ "${MANGOHUD_ENABLED}" = "1" ]; then
     # Enable GPU profiling and MangoHud
@@ -409,6 +414,19 @@ if [ "${DEVICE_MANGOHUD_SUPPORT}" == "true" ]; then
     RUNTHIS="/usr/bin/mangohud ${RUNTHIS}"
     ${VERBOSE} && log $0 "Enabling MangoHud"
   fi
+fi
+
+# GKD: FreeJ2ME hands the game path to its Java part as ISO-8859-1, so a jar with a non-ASCII
+# (e.g. Chinese) file name is not found and the game quits at once ("make sure that you have
+# Java 6 or newer installed"). Run such a jar from an ASCII-named copy in /tmp (J2ME jars are
+# small); the name is a hash of the path, so the saves FreeJ2ME keeps per jar name stay the same.
+if [[ "${CORE}" == freej2me* ]] && printf '%s' "${ROMNAME}" | LC_ALL=C grep -q '[^ -~]'; then
+  J2ME_COPY="/tmp/j2me/$(printf '%s' "${ROMNAME}" | md5sum | cut -c1-16).jar"
+  # FreeJ2ME keeps its saves in <content folder>/freej2me: point that back to the games card.
+  mkdir -p /tmp/j2me "${GAMEFOLDER}freej2me" && rm -f /tmp/j2me/*.jar &&
+    ln -sfn "${GAMEFOLDER}freej2me" /tmp/j2me/freej2me &&
+    cp -f "${ROMNAME}" "${J2ME_COPY}" && ROMNAME="${J2ME_COPY}"
+  ${VERBOSE} && log $0 "FreeJ2ME: running ${BASEROMNAME} as ${J2ME_COPY}"
 fi
 
 # If the rom is a shell script just execute it, useful for DOSBOX and ScummVM scan scripts

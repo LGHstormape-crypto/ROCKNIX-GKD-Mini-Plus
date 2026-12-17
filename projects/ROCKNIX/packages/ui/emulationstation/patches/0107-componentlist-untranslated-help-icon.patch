@@ -1,0 +1,26 @@
+From: GKD Mini Plus port
+Subject: [PATCH] Help prompts: do not translate the up/down icon name
+
+HelpPrompt takes an icon name; translating it logged "Unknown help icon" on every menu draw.
+--- a/es-core/src/components/ComponentList.cpp
++++ b/es-core/src/components/ComponentList.cpp
+@@ -560,7 +560,7 @@
+ 		}
+ 
+ 		if(addMovePrompt)
+-			prompts.push_back(HelpPrompt(_("up/down"), _("CHOOSE")));
++			prompts.push_back(HelpPrompt("up/down", _("CHOOSE")));
+ 	}
+ 
+ 	return prompts;
+--- a/es-core/src/components/ComponentTab.cpp
++++ b/es-core/src/components/ComponentTab.cpp
+@@ -337,7 +337,7 @@
+ 		}
+ 
+ 		if(addMovePrompt)
+-			prompts.push_back(HelpPrompt(_("up/down"), _("CHOOSE")));
++			prompts.push_back(HelpPrompt("up/down", _("CHOOSE")));
+ 	}
+ 
+ 	return prompts;

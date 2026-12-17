@@ -34,6 +34,32 @@ then
   mkdir -p "${SAVESTATE_DIR}"
 fi
 
+# GKD: per-game button mapping. YabaSanshiro only reads keymapv2.json, shared by every game.
+# When keymaps/<game file>.json exists (written by the GKD manager) it is put in place for this
+# game and the shared file is put back when the game ends; key changes made in the game's own
+# menu stay with that game. A run that never ended (power loss) is undone first. The GKD manager
+# looks for "keymapv2.active" in this script to know per-game files are supported.
+KEYMAP="${CONFIG_DIR}/keymapv2.json"
+KEYMAP_SHARED="${CONFIG_DIR}/keymapv2.shared.json"
+KEYMAP_ACTIVE="${CONFIG_DIR}/keymapv2.active"
+gkd_keymap_restore() {
+  [ -e "${KEYMAP_ACTIVE}" ] || return 0
+  local own
+  own="$(cat "${KEYMAP_ACTIVE}")"
+  # copy the game's mapping back unless the swap never happened (file still the shared one)
+  if [ -n "${own}" ] && [ -e "${KEYMAP}" ] && ! cmp -s "${KEYMAP}" "${KEYMAP_SHARED}"; then
+    cp -f "${KEYMAP}" "${own}"
+  fi
+  if [ -e "${KEYMAP_SHARED}" ]; then
+    mv -f "${KEYMAP_SHARED}" "${KEYMAP}"
+  else
+    rm -f "${KEYMAP}"
+  fi
+  rm -f "${KEYMAP_ACTIVE}"
+  sync
+}
+gkd_keymap_restore
+
 if [ ! -e "${CONFIG_DIR}/input.cfg" ]
 then
   rm -f ${CONFIG_DIR}/keymapv2.json
@@ -108,5 +134,17 @@ else
   unset EMUPERF
 fi
 
+# GKD: this game's own button mapping (see gkd_keymap_restore above)
+GAME_KEYMAP="${CONFIG_DIR}/keymaps/${GAME}.json"
+if [ -s "${GAME_KEYMAP}" ]; then
+  rm -f "${KEYMAP_SHARED}"
+  [ -e "${KEYMAP}" ] && cp -f "${KEYMAP}" "${KEYMAP_SHARED}"
+  cp -f "${GAME_KEYMAP}" "${KEYMAP}.gkdtmp"
+  echo "${GAME_KEYMAP}" >"${KEYMAP_ACTIVE}"
+  mv -f "${KEYMAP}.gkdtmp" "${KEYMAP}"
+  sync
+fi
+
 echo "Command: yabasanshiro -r 2 -i "${1}" ${BIOS}" >>/var/log/exec.log 2>&1
 ${EMUPERF} yabasanshiro -r 2 -i "${1}" ${BIOS} >>/var/log/exec.log 2>&1 ||:
+gkd_keymap_restore

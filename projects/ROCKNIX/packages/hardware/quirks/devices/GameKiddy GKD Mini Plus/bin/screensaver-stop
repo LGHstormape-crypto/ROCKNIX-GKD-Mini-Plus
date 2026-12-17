@@ -1,0 +1,3 @@
+#!/bin/sh
+# GameKiddy GKD Mini Plus: backlight back on when the screensaver ends.
+for b in /sys/class/backlight/*/bl_power; do echo 0 > "$b"; done

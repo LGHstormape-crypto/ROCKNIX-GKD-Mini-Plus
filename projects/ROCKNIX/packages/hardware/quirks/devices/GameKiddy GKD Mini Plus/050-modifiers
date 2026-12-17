@@ -1,0 +1,11 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: F2 (BTN_MODE) is the function key, as on the stock OS
+# (F2 + volume = brightness). Same as the RK3566 platform file otherwise.
+
+cat <<EOT >/storage/.config/profile.d/050-modifiers
+DEVICE_KEY_VOLUMEDOWN=114
+DEVICE_KEY_VOLUMEUP=115
+DEVICE_FUNC_KEYA_MODIFIER="BTN_MODE"
+DEVICE_FUNC_KEYB_MODIFIER="BTN_START"
+EOT

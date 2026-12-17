@@ -1,0 +1,142 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: "PC files" in Tools. Mounts the PC's OpenList (WebDAV) with rclone at
+# /storage/pc only while it is used and opens the file manager (commander) with the PC on the left
+# and the games card on the right: copy games / videos over, or "open" a video to stream it (mpv,
+# see xdg/xdg-open, which commander calls). Unmounts on exit and refreshes the ES game lists.
+# The account is entered in ES: Network settings > PC files (OpenList) (ES patch 0105), stored in
+# system.cfg as pcfiles.host (empty = search the local network for OpenList's port), pcfiles.user,
+# pcfiles.pass. The password reaches rclone and curl through the environment / stdin, never argv.
+#   gkd-pcfiles          open the file manager (Tools entry)
+#   gkd-pcfiles --test   exit 0 = logged in, 2 = PC found but the login is refused, 1 = no PC
+
+. /etc/profile
+
+HERE="$(dirname "$(readlink -f "$0")")"
+PORT=5244                                   # OpenList's default port
+FOUND=/storage/.config/gkd/pc-hosts         # last address that answered (a cache, not a setting)
+MNT=/storage/pc
+LOG=/var/log/gkd-pcfiles.log
+CACHE=/storage/.cache/rclone-pc
+
+PC_HOST="$(get_setting pcfiles.host)"
+PC_USER="$(get_setting pcfiles.user)"
+PC_PASS="$(get_setting pcfiles.pass)"
+
+answers() {                                 # $1 = host:port; OpenList answers /ping with "pong"
+  [ "$(curl -s -m "${2:-2}" "http://$1/ping" 2>/dev/null)" = "pong" ]
+}
+
+find_pc() {                                 # prints host:port of the PC, or nothing
+  local h
+  if [ -n "${PC_HOST}" ]; then
+    h="${PC_HOST#http://}"; h="${h#https://}"; h="${h%%/*}"
+    case "${h}" in *:*) ;; *) h="${h}:${PORT}" ;; esac
+    answers "${h}" && echo "${h}"
+    return
+  fi
+  h="$(cat "${FOUND}" 2>/dev/null)"
+  if [ -n "${h}" ] && answers "${h}"; then
+    echo "${h}"
+    return
+  fi
+  # search this device's /24 networks, 64 addresses at a time
+  local net i n tmp
+  tmp="$(mktemp -d)"
+  for net in $(ip -4 -o addr show scope global | awk '{split($4, a, "."); print a[1] "." a[2] "." a[3]}' | sort -u); do
+    for i in $(seq 1 254); do
+      ( answers "${net}.${i}:${PORT}" 1 && touch "${tmp}/${net}.${i}" ) &
+      n=$((n + 1))
+      [ $((n % 64)) -eq 0 ] && wait
+    done
+    wait
+    h="$(ls "${tmp}" | head -1)"
+    [ -n "${h}" ] && break
+  done
+  rm -rf "${tmp}"
+  if [ -n "${h}" ]; then
+    mkdir -p "$(dirname "${FOUND}")"
+    echo "${h}:${PORT}" >"${FOUND}"
+    echo "${h}:${PORT}"
+  fi
+}
+
+login_code() {                              # $1 = host:port; HTTP status of a WebDAV request
+  local u="${PC_USER//\\/\\\\}" p="${PC_PASS//\\/\\\\}"
+  printf 'user = "%s:%s"\n' "${u//\"/\\\"}" "${p//\"/\\\"}" |
+    curl -s -m 8 -o /dev/null -w '%{http_code}' -X PROPFIND -H 'Depth: 0' -K - "http://$1/dav/"
+}
+
+PC="$(find_pc)"
+
+if [ "$1" = "--test" ]; then
+  [ -n "${PC}" ] || exit 1
+  case "$(login_code "${PC}")" in
+    2*) exit 0 ;;
+    401|403) exit 2 ;;
+    *) exit 1 ;;
+  esac
+fi
+
+say() {     # text in the foot terminal ES opened for this Tools entry, readable for a few seconds
+  echo "$1"
+  sleep "${2:-6}"
+}
+
+case "$(get_setting system.language)" in
+  zh*) T_NOCONF="还没设置账号：请在 ES 的 开始菜单 → 网络设置 → 电脑文件（OpenList）里填用户名和密码。"
+       T_NOPC="找不到电脑：请确认电脑开着、OpenList 在运行、和掌机在同一个网络（也可以在网络设置里直接填电脑地址）。"
+       T_LOGIN="电脑找到了，但用户名或密码不对：请在 网络设置 → 电脑文件（OpenList）里改。"
+       T_MOUNT="挂载电脑文件失败，详见 ${LOG}" ;;
+  ja*) T_NOCONF="アカウント未設定です：ES のメインメニュー → ネットワーク設定 → PCのファイル（OpenList）で入力してください。"
+       T_NOPC="PC が見つかりません：PC の電源、OpenList の起動、同じネットワークかを確認してください。"
+       T_LOGIN="PC は見つかりましたが、ユーザー名かパスワードが違います（ネットワーク設定で変更できます）。"
+       T_MOUNT="PC のファイルをマウントできませんでした（${LOG}）" ;;
+  *)   T_NOCONF="No account yet: enter it in ES, Main menu > Network settings > PC files (OpenList)."
+       T_NOPC="PC not found: is it on, is OpenList running, same network? (Or enter its address in Network settings.)"
+       T_LOGIN="The PC answers, but the user name or password is wrong (change it in Network settings)."
+       T_MOUNT="Mounting the PC files failed, see ${LOG}" ;;
+esac
+
+[ -n "${PC_USER}" ] || { say "${T_NOCONF}" 10; exit 1; }
+[ -n "${PC}" ] || { say "${T_NOPC}" 10; exit 1; }
+case "$(login_code "${PC}")" in
+  2*) ;;
+  401|403) say "${T_LOGIN}" 10; exit 1 ;;
+  *) say "${T_NOPC}" 10; exit 1 ;;
+esac
+
+mkdir -p "${MNT}" "${CACHE}"
+if ! mountpoint -q "${MNT}"; then
+  echo "=== $(date) mount http://${PC}/dav" >>"${LOG}"
+  export PATH="${HERE}/fuse:${PATH}"        # fusermount3 -> fusermount (libfuse 2 on this system)
+  RCLONE_WEBDAV_URL="http://${PC}/dav" RCLONE_WEBDAV_VENDOR=other RCLONE_WEBDAV_USER="${PC_USER}" \
+  RCLONE_WEBDAV_PASS="$(printf %s "${PC_PASS}" | rclone obscure -)" RCLONE_CONFIG=/dev/null \
+    rclone mount :webdav: "${MNT}" --daemon --daemon-wait 15s \
+      --vfs-cache-mode writes --cache-dir "${CACHE}" --vfs-cache-max-size 1G \
+      --buffer-size 16M --vfs-read-chunk-size 8M --dir-cache-time 30s --attr-timeout 5s \
+      --log-file "${LOG}" --log-level NOTICE
+  mountpoint -q "${MNT}" || { say "${T_MOUNT}" 8; exit 1; }
+fi
+unset PC_PASS
+
+cleanup() {
+  fusermount -u "${MNT}" 2>/dev/null || fusermount -uz "${MNT}" 2>/dev/null
+  # copies into the games card show up in ES without a restart
+  curl -s -m 5 http://127.0.0.1:1234/reloadgames >/dev/null 2>&1
+}
+trap cleanup EXIT
+
+# the default font (monospace) has no Chinese / Japanese: Noto Sans CJK as the fallback
+CFG=/tmp/gkd-pcfiles.cfg
+cat >"${CFG}" <<EOF
+path_default=${MNT}
+path_default_right=/storage/roms
+font_fallback=/usr/share/fonts/truetype/noto-cjk/NotoSansCJKsc-Regular.otf
+EOF
+
+# "open" in commander runs xdg-open: ours plays videos and shows pictures / text
+export PATH="${HERE}/xdg:${PATH}"
+set_kill set "commander"
+sway_fullscreen "commander" >/dev/null 2>&1 &
+/usr/bin/commander --config-prelude "${CFG}"

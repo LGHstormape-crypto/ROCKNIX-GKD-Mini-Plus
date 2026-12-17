@@ -1,0 +1,15 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: the stock MangoHud layout covers most of the 640x480 screen. Install
+# the compact one (bin/MangoHud.conf) once, only while the user has not changed theirs.
+
+. /etc/profile.d/001-functions
+
+[ "$(get_setting gkd.defaults.mangohud)" = "1" ] && exit 0
+SRC="/usr/lib/autostart/quirks/devices/GameKiddy GKD Mini Plus/bin/MangoHud.conf"
+CONF=/storage/.config/MangoHud/MangoHud.conf
+mkdir -p "$(dirname "${CONF}")"
+if [ ! -f "${CONF}" ] || cmp -s "${CONF}" /usr/config/MangoHud/MangoHud.conf; then
+  cp "${SRC}" "${CONF}"
+fi
+set_setting gkd.defaults.mangohud 1

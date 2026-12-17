@@ -1,0 +1,18 @@
+From: GKD port
+Subject: [PATCH] SDL text: try Noto Sans CJK SC as a fallback for any locale
+
+The locale is usually "C" on ROCKNIX, so only "Noto Sans CJK JP" was
+looked up. The image ships only NotoSansCJKsc, and the Chinese UI showed
+boxes.
+---
+--- a/Common/Render/Text/draw_text_sdl.cpp
++++ b/Common/Render/Text/draw_text_sdl.cpp
+@@ -98,6 +98,8 @@
+ 	} else {
+ 		// Let's just pick one.
+ 		names.push_back("Noto Sans CJK JP");
++		// Images that only ship the simplified Chinese face (the locale is often just "C").
++		names.push_back("Noto Sans CJK SC");
+ 	}
+ 
+ 	// Then push all the hardcoded ones.

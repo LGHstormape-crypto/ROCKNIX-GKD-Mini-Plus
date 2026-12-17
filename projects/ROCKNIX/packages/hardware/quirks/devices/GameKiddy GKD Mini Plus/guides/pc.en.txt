@@ -1,0 +1,39 @@
+DOS games (DOSBox Pure)
+Up / down: scroll, left / right: text size, A or B: close
+(Put a .txt with the same name next to a game file and L1 + X shows that game's own guide)
+
+[Buttons]
+Right stick: move the mouse; L1: left button, R1: right button, X: middle button
+L2 / R2: mouse faster / slower
+D-pad: arrow keys, Start: Enter, Select: Esc
+B: Ctrl, A: Alt, Y: Shift
+
+[When a game stutters, drops frames or the sound crackles]
+1. In the game press F2 + F1 to open the menu
+2. Quick Menu -> Core Options -> Manage Core Options -> Save Game Options
+   (so later changes apply to this game only;
+   skip this step for a game saved before)
+3. Back in Core Options, change these three (left / right to switch):
+
+Performance -> Emulated Performance (CPU speed)
+  Pick by the game's year:
+  1980s: 286 or 386 20MHz
+  1990-1993:
+    386DX 33MHz (7800) or 486DX 33MHz (13400)
+  1994-1995: 486DX2 66MHz (26800)
+  3D games from 1996 on: Pentium 100MHz (may struggle)
+  Do not use AUTO / MAX: they use all the CPU and cause dropped frames and crackling
+
+System -> Advanced > CPU Core
+  Pick Dynamic (fastest)
+
+General -> Force Output FPS
+  Pick On (60 FPS) (DOS draws at 70Hz, the screen runs at 60Hz;
+  without this the sound crackles easily)
+
+4. Press F2 + Start to quit the game and start it again; the changes apply then
+
+[Is the speed right?]
+F2 + R1 shows the frame rate
+Below 60 FPS and crackling sound: the CPU speed is too high, go one step down
+The game runs slow: the CPU speed is too low, go one step up

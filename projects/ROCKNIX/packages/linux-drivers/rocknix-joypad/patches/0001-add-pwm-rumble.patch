@@ -1,0 +1,237 @@
+From: GKD Mini Plus port
+Subject: [PATCH] rocknix-joypad: add pwm rumble
+
+Port the pwm rumble of rocknix-singleadc-joypad to the multi-ADC driver
+(same DT binding: pwms, pwm-names = "enable", rumble-boost-weak/strong,
+sysfs rumble_enable). The motor is stopped with a 0% duty cycle instead
+of disabling the PWM, and the ff callback does not take the mutex since
+it runs under the input event lock. On shutdown the "sleep" pin state is
+selected so a reset does not leave the motor pin driven by an idle PWM.
+---
+--- a/rocknix-joypad.c	2026-10-23 15:57:57.965103500 +0900
++++ b/rocknix-joypad.c	2026-10-28 01:04:42.955749800 +0900
+@@ -13,6 +13,8 @@
+ #include <linux/version.h>
+ #include <linux/gpio/consumer.h>
+ #include <linux/of.h>
++#include <linux/pwm.h>
++#include <linux/pinctrl/consumer.h>
+ #include "rocknix-joypad.h"
+ 
+ /*----------------------------------------------------------------------------*/
+@@ -91,8 +93,148 @@
+ 	int bt_adc_deadzone;
+ 
+ 	struct mutex lock;
++
++	/* pwm rumble motor (optional, "pwms" + pwm-names = "enable") */
++	struct pwm_device *pwm;
++	struct work_struct play_work;
++	u16 level;
++	u16 boost_weak;
++	u16 boost_strong;
++	bool has_rumble;
++	bool rumble_enabled;
++};
++
++/*----------------------------------------------------------------------------*/
++/*
++ * The PWM stays enabled and the motor is stopped with a 0% duty cycle:
++ * a disabled Rockchip PWM may leave its pin high (it does on the GameKiddy
++ * GKD Mini Plus), which would run the motor.
++ */
++static int joypad_rumble_apply(struct joypad *joypad, u16 level)
++{
++	struct pwm_state state;
++	int err;
++
++	/* period and polarity from the "pwms" property */
++	pwm_init_state(joypad->pwm, &state);
++	pwm_set_relative_duty_cycle(&state, level, 0xffff);
++	state.enabled = true;
++
++	err = pwm_apply_might_sleep(joypad->pwm, &state);
++	if (err)
++		dev_err(joypad->dev, "failed to apply pwm state: %d\n", err);
++	return err;
++}
++
++static void joypad_rumble_play_work(struct work_struct *work)
++{
++	struct joypad *joypad = container_of(work, struct joypad, play_work);
++
++	mutex_lock(&joypad->lock);
++	joypad_rumble_apply(joypad,
++			    joypad->rumble_enabled ? READ_ONCE(joypad->level) : 0);
++	mutex_unlock(&joypad->lock);
++}
++
++static int joypad_rumble_play_effect(struct input_dev *dev, void *data,
++				     struct ff_effect *effect)
++{
++	struct joypad *joypad = data;
++	u32 level;
++
++	if (effect->type != FF_RUMBLE)
++		return 0;
++
++	if (effect->u.rumble.strong_magnitude)
++		level = effect->u.rumble.strong_magnitude + joypad->boost_strong;
++	else if (effect->u.rumble.weak_magnitude)
++		level = effect->u.rumble.weak_magnitude + joypad->boost_weak;
++	else
++		level = 0;
++
++	/* Called with the input event lock held: no sleeping here. */
++	WRITE_ONCE(joypad->level, min_t(u32, level, 0xffff));
++	schedule_work(&joypad->play_work);
++	return 0;
++}
++
++/*
++ * /sys/devices/platform/<joypad>/rumble_enable [rw]
++ * Turn rumble on (1) or off (0); used by ROCKNIX's rumble.enabled setting.
++ */
++static ssize_t rumble_enable_show(struct device *dev,
++				  struct device_attribute *attr, char *buf)
++{
++	struct joypad *joypad = dev_get_drvdata(dev);
++
++	return sysfs_emit(buf, "%d\n", joypad->rumble_enabled ? 1 : 0);
++}
++
++static ssize_t rumble_enable_store(struct device *dev,
++				   struct device_attribute *attr,
++				   const char *buf, size_t count)
++{
++	struct joypad *joypad = dev_get_drvdata(dev);
++	bool enable;
++
++	if (kstrtobool(buf, &enable))
++		return -EINVAL;
++
++	mutex_lock(&joypad->lock);
++	joypad->rumble_enabled = enable;
++	mutex_unlock(&joypad->lock);
++	schedule_work(&joypad->play_work);
++
++	return count;
++}
++static DEVICE_ATTR_RW(rumble_enable);
++
++static struct attribute *joypad_rumble_attrs[] = {
++	&dev_attr_rumble_enable.attr,
++	NULL,
++};
++
++static const struct attribute_group joypad_rumble_attr_group = {
++	.attrs = joypad_rumble_attrs,
+ };
+ 
++static void joypad_rumble_cancel(void *data)
++{
++	struct joypad *joypad = data;
++
++	cancel_work_sync(&joypad->play_work);
++	joypad_rumble_apply(joypad, 0);
++}
++
++static int joypad_rumble_setup(struct device *dev, struct joypad *joypad)
++{
++	u32 boost_weak = 0, boost_strong = 0;
++	int error;
++
++	joypad->pwm = devm_pwm_get(dev, "enable");
++	if (IS_ERR(joypad->pwm))
++		return dev_err_probe(dev, PTR_ERR(joypad->pwm),
++				     "rumble pwm get error\n");
++
++	device_property_read_u32(dev, "rumble-boost-weak", &boost_weak);
++	device_property_read_u32(dev, "rumble-boost-strong", &boost_strong);
++	joypad->boost_weak = boost_weak;
++	joypad->boost_strong = boost_strong;
++	joypad->rumble_enabled = true;
++	INIT_WORK(&joypad->play_work, joypad_rumble_play_work);
++
++	/* Start with the motor stopped. */
++	error = joypad_rumble_apply(joypad, 0);
++	if (error)
++		return error;
++
++	error = devm_add_action_or_reset(dev, joypad_rumble_cancel, joypad);
++	if (error)
++		return error;
++
++	return devm_device_add_group(dev, &joypad_rumble_attr_group);
++}
++
+ /*----------------------------------------------------------------------------*/
+ static int joypad_adc_read(struct joypad *joypad, struct bt_adc *adc)
+ {
+@@ -515,6 +657,17 @@
+ 	if (joypad->auto_repeat)
+ 		__set_bit(EV_REP, input->evbit);
+ 
++	if (joypad->has_rumble) {
++		input_set_capability(input, EV_FF, FF_RUMBLE);
++		error = input_ff_create_memless(input, joypad,
++						joypad_rumble_play_effect);
++		if (error) {
++			dev_err(dev, "unable to register rumble, err=%d\n",
++				error);
++			return error;
++		}
++	}
++
+ 	joypad->dev = dev;
+ 
+ 	error = input_register_polled_device(poll_dev);
+@@ -600,6 +753,15 @@
+ 
+ 	mutex_init(&joypad->lock);
+ 	platform_set_drvdata(pdev, joypad);
++	joypad->dev = dev;
++
++	joypad->has_rumble = device_property_present(dev, "pwm-names");
++	if (joypad->has_rumble) {
++		error = joypad_rumble_setup(dev, joypad);
++		if (error)
++			return error;
++		dev_info(dev, "rumble setup success\n");
++	}
+ 
+ 	/* poll input device setup */
+ 	error = joypad_input_setup(dev, joypad);
+@@ -612,6 +774,24 @@
+ }
+ 
+ /*----------------------------------------------------------------------------*/
++/*
++ * A reset keeps the pin mux but not the PWM state, and a disabled PWM may
++ * drive the motor pin high: stop the motor and select the "sleep" pin state
++ * (motor pin back to a pulled-down GPIO) before rebooting or powering off.
++ */
++static void joypad_shutdown(struct platform_device *pdev)
++{
++	struct joypad *joypad = platform_get_drvdata(pdev);
++
++	if (!joypad || !joypad->has_rumble)
++		return;
++
++	cancel_work_sync(&joypad->play_work);
++	joypad_rumble_apply(joypad, 0);
++	pinctrl_pm_select_sleep_state(&pdev->dev);
++}
++
++/*----------------------------------------------------------------------------*/
+ static const struct of_device_id joypad_of_match[] = {
+ 	{ .compatible = "rocknix-joypad", },
+ 	{},
+@@ -622,6 +802,7 @@
+ /*----------------------------------------------------------------------------*/
+ static struct platform_driver joypad_driver = {
+ 	.probe = joypad_probe,
++	.shutdown = joypad_shutdown,
+ 	.driver = {
+ 		.name = DRV_NAME,
+ 		.of_match_table = of_match_ptr(joypad_of_match),

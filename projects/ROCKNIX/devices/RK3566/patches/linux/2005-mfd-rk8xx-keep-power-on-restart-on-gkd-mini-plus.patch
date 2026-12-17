@@ -1,0 +1,32 @@
+From: GKD Mini Plus port
+Subject: [PATCH] mfd: rk8xx: do not arm the RK809 power-down on restart on the GKD Mini Plus
+
+The shutdown hook selects the "power down" SLP function, which also cuts
+power when the system restarts. Only arm it for a real power-off on the
+GKD Mini Plus, so the CRU reset restarts the board.
+---
+diff --git a/drivers/mfd/rk8xx-core.c b/drivers/mfd/rk8xx-core.c
+--- a/drivers/mfd/rk8xx-core.c
++++ b/drivers/mfd/rk8xx-core.c
+@@ -13,8 +13,10 @@
+ #include <linux/bitfield.h>
+ #include <linux/interrupt.h>
++#include <linux/kernel.h>
+ #include <linux/mfd/rk808.h>
+ #include <linux/mfd/core.h>
+ #include <linux/module.h>
++#include <linux/of.h>
+ #include <linux/property.h>
+ #include <linux/regmap.h>
+ #include <linux/reboot.h>
+@@ -738,5 +740,10 @@
+ 	struct rk808 *rk808 = dev_get_drvdata(dev);
+ 	int ret;
+
++	/* GKD Mini Plus: arm the power-down SLP function only for power-off. */
++	if (of_machine_is_compatible("gamekiddy,gkd-mini-plus") &&
++	    system_state != SYSTEM_POWER_OFF)
++		return;
++
+ 	switch (rk808->variant) {
+ 	case RK805_ID:

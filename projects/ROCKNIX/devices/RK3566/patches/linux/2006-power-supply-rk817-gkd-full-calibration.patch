@@ -1,0 +1,37 @@
+From: GKD port
+Subject: [PATCH] power: supply: rk817: recalibrate to full on every external charge termination
+
+Gauge-only RK809 (GKD Mini Plus): rearm the full calibration whenever the
+external charger is not reporting full, so every charge termination sets
+the soc back to 100%, not only the first one since boot.
+---
+--- a/drivers/power/supply/rk817_charger.c	2026-11-01 06:50:19.197495636 +0900
++++ b/drivers/power/supply/rk817_charger.c	2026-11-01 06:50:19.213489044 +0900
+@@ -417,6 +417,18 @@
+ 		charger->charge_status = CHARGE_FINISH;
+ }
+ 
++/*
++ * Every charge the external charger terminates is a full battery: rearm the
++ * full calibration whenever it is not reporting full, so each termination
++ * sets the soc back to 100% (not only the first one since boot).
++ */
++static void rk817_read_supplier_status_rearm(struct rk817_charger *charger)
++{
++	rk817_read_supplier_status(charger);
++	if (charger->charge_status != CHARGE_FINISH)
++		charger->soc_cal = 0;
++}
++
+ static void rk817_read_props(struct rk817_charger *charger)
+ {
+ 	int tmp, reg;
+@@ -470,7 +482,7 @@
+ 		charger->max_chg_volt_uv =
+ 			charger->bat_info->constant_charge_voltage_max_uv;
+ 		charger->battery_present = true;
+-		rk817_read_supplier_status(charger);
++		rk817_read_supplier_status_rearm(charger);
+ 		charger->charger_input_volt_avg_uv = 0;
+ 		goto relax;
+ 	}

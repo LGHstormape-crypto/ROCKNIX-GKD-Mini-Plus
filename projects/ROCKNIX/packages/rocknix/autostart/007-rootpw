@@ -14,4 +14,20 @@ then
 fi
 
 ROOTPASS=$(get_setting root.password)
+
+# setrootpass takes ~3s (smbpasswd, syncthing generate): skip it when the shadow hash still
+# matches the password and is the one the last full run wrote.
+STAMP="/storage/.cache/rootpw.done"
+CURRENT=$(awk -F: '/^root/{print $2}' /storage/.cache/shadow)
+SALT=$(echo "${CURRENT}" | cut -d'$' -f3)
+if [ -n "${SALT}" ] &&
+   [ "$(cryptpw -m sha512 -S "${SALT}" "${ROOTPASS}")" = "${CURRENT}" ] &&
+   [ "$(cat "${STAMP}" 2>/dev/null)" = "${CURRENT}" ] &&
+   [ -s /storage/.cache/samba/smbpasswd ]
+then
+  exit 0
+fi
+
 setrootpass "${ROOTPASS}"
+awk -F: '/^root/{print $2}' /storage/.cache/shadow >"${STAMP}"
+chmod 600 "${STAMP}"

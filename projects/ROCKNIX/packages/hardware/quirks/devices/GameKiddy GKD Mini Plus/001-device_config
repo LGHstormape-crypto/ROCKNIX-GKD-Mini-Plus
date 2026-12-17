@@ -1,0 +1,26 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus
+
+NEED_REMOUNT=0
+CFG=/storage/.config/profile.d/001-device_config
+if [ ! -f "${CFG}" ] || ! grep -q 'DEVICE_GAMES_CARD_ROOT="auto"' "${CFG}" 2>/dev/null; then
+  NEED_REMOUNT=1
+fi
+
+cat <<EOT >"${CFG}"
+DEVICE_FAKE_JACKSENSE="false"
+# Auto-detect games layout: use /roms/ if populated, otherwise card root (stock layout).
+DEVICE_GAMES_CARD_ROOT="auto"
+EOT
+
+# On first boot rocknix-automount.service runs before quirks write 001-device_config,
+# so restart it now before ES starts.
+[ "${NEED_REMOUNT}" = "1" ] && systemctl restart rocknix-automount
+
+# Default GPU driver to panfrost (required by PocketMZ NW.js) once, before 003-gpudriver runs.
+. /etc/profile.d/001-functions
+if [ "$(get_setting gkd.defaults.gpudriver)" != "1" ]; then
+  set_setting gpu.driver panfrost
+  set_setting gkd.defaults.gpudriver 1
+fi

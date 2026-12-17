@@ -1,0 +1,15 @@
+From: GKD Mini Plus port
+Subject: [PATCH] Screen brightness slider: 1% steps
+
+The brightness slider moved in steps of 5; use 1 (minimum stays 5).
+--- a/es-app/src/guis/GuiMenu.cpp
++++ b/es-app/src/guis/GuiMenu.cpp
+@@ -1831,7 +1831,7 @@
+ 	    n++;
+             if (n > 1 && !dualScreen)
+               break;
+-	    auto brightnessComponent = std::make_shared<SliderComponent>(mWindow, 5.f, 100.f, 5.f, "%");
++	    auto brightnessComponent = std::make_shared<SliderComponent>(mWindow, 5.f, 100.f, 1.f, "%");
+ 	    brightnessComponent->setValue(brightness.value);
+ 	    brightnessComponent->setOnValueChanged([n, brightness](const float &newVal)
+ 	    {

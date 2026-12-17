@@ -1,0 +1,98 @@
+GKD Mini Plus hotkeys
+Up / down: scroll, left / right: text size, A or B: close
+
+[Always]
+F1 + Select (hold F1 first): show / hide this help
+F1 + L3 (hold F1 first; L3 is the left side button): screen off / on, sound keeps playing (for wiliwili or music); the screen turns back on when the app exits
+Volume keys: volume
+F2 + volume keys: brightness
+F1 + volume down: speaker off (when using the headphone jack on the stick module)
+F1 + volume up: speaker back to automatic (it turns off by itself when the body headphone jack is used)
+F2 + F1 + volume up: WiFi on
+F2 + F1 + volume down: WiFi off
+Power key, short press: sleep (saves power, the game is paused); press again to wake
+Power key, hold: force power off (when the system hangs)
+After 30 minutes of black screen it saves power (lower clocks); any key restores. If the battery is then below 15% and not charging, it sleeps; wake it with the power key
+
+[Game list (main screen)]
+A: start the game; hold A: settings for this game
+B: back
+X: hold = add to / remove from favorites (short press opens the save state list)
+Y: search; hold Y: pick a random game
+Select: list options (sort, filter); hold Select: favorites only / show all
+Left / right: switch system
+Start: main menu
+The bottom of the screen shows what each button does on the current screen
+
+[wiliwili (Bilibili client, under Tools)]
+A: OK, B: back, X: refresh, Y: search
+Select: settings (UI scale, buttons etc. are under "Other settings")
+Start while watching a video: video quality
+F1 + L3: screen off, sound only; press again for screen on; the screen turns back on when wiliwili exits
+L1 + Select + Start: force quit
+
+[In game: hold L1 and press]
+L1 + Select + Start: force quit the game
+L1 + A: screenshot
+L1 + X: game guide (a .txt with the same name next to the game file; without one, the system's notes, e.g. how to set DOS speed)
+L1 + Y: show / hide performance info (FPS, CPU, GPU...; needs the open-source GPU driver panfrost and MangoHud turned on in the settings)
+
+[Arcade games: TATE mode (vertical shooters)]
+Hold F1 + L1 + R1 together: TATE mode on / off
+  The picture turns 90 degrees counter-clockwise; hold the handheld upright turned clockwise (left side up)
+  The D-pad and left stick turn with it (left side button = up); side buttons L3 / R3 = A / B
+  While F2 is held, L3 / R3 keep their normal job: F2 + L3 / R3 still save / load; F2 + D-pad also turns
+  Leaving the game switches it back
+
+[Emulator hotkeys: hold F2 and press]
+RetroArch, PSP, DC and N64 emulators share this set; the differences are listed below
+F2 + F1: emulator menu
+F2 + Start: quit the game
+F2 + Select: reset the game
+F2 + L3 (side button): save state
+F2 + R3 (side button): load state
+F2 + left / right: change save slot
+F2 + L1: slow motion on / off
+F2 + R1: fast forward while held
+F2 + A: pause / resume
+F2 + X: screenshot
+F2 + Y: show / hide FPS
+F2 + up / down: volume
+
+[Differences between emulators]
+PSP (PPSSPP): the F2 + F1 menu can also pause; no F2 + A, F2 + Y, F2 + up / down; slow motion is half speed; in the menu A is OK, B is back
+DC (Flycast): Select alone also opens the menu; no F2 + Select, F2 + L1, F2 + Y, F2 + up / down; in the menu A is OK, B is back
+NAOMI arcade (Flycast): Select inserts a coin, Start starts (no coin needed when the screen shows FREE PLAY); the menu is F2 + F1
+  Driving games (18 Wheeler, Crazy Taxi, Jambo! Safari, Wave Runner GP): left stick = steering wheel, right stick up / down = gas / brake (analog), R2 / L2 = full gas / brake
+    18 Wheeler: A or R1 shifts gear (high / low), Y reverse, B horn, X camera
+    Crazy Taxi: A or R1 drive, B reverse
+    Jambo! Safari: A or R1 lasso lever up, B lasso lever down
+    Wave Runner GP: A or R2 throttle, left stick up / down = lean forward / back, right stick left / right = lean left / right, X camera
+N64 (mupen64plus): no menu (F2 + F1), F2 + L1, F2 + Y; F2 + left does nothing, only F2 + right moves the save slot on; hold F2 + R1 for fast forward
+Saturn (YabaSanshiro standalone): the F2 hotkeys above do not apply; Select opens the emulator menu (save, load, quit); force quit with L1 + Select + Start
+NDS and other standalone emulators have their own menus and hotkeys, which may differ from the above.
+
+[RPG Maker games (RPGMZ, PocketMZ)]
+Normal: A OK, B or Start cancel / menu, Y or Select dash (Shift), X = D key
+L1 / R1 page, L2 / R2 = S / A keys (fast forward / auto in many games)
+Right stick: mouse pointer, R3 left click, L3 right click (for point-and-click games)
+Buttons can be changed per game in the PocketMZ menu > Key mapping
+Hold F2 and press:
+F2 + F1: PocketMZ menu (frame rate, speed, FPS display, volume, render resolution, key mapping, save backups, quit game)
+F2 + Start: quit the game; F2 + Select: back to the title screen
+F2 + L3 / R3: open the save / load screen (RPG Maker has no save states)
+F2 + L1: slow motion (half speed) on / off; F2 + R1: hold for fast forward (3x)
+F2 + A: pause / resume; F2 + X: screenshot; F2 + Y: show / hide FPS
+F2 + up / down: game volume (no F2 + left / right)
+L1 + Select + Start (force quit) and L1 + X (guide) still work
+
+[Sticks]
+Systems that had no stick (NES, SNES, Mega Drive, PS1, Saturn, PC Engine...): the left stick works as the D-pad.
+PS1 games that support analog sticks (DualShock) get the sticks back automatically.
+NAOMI arcade: the left stick is the arcade joystick.
+
+[DOS games (DOSBox Pure)]
+Right stick: move the mouse; L1: left button, R1: right button, X: middle button
+L2 / R2: mouse faster / slower
+D-pad: arrow keys, Start: Enter, Select: Esc
+B: Ctrl, A: Alt, Y: Shift

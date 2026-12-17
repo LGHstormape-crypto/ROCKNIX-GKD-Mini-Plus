@@ -1,0 +1,102 @@
+From: GKD port
+Subject: [PATCH] soc: rockchip: pass the sleep-mode config to the vendor BL31 on the GKD Mini Plus
+
+The GKD keeps its vendor BL31, which only powers the logic down and drives
+PMIC_SLEEP in suspend once the kernel hands it the BSP sleep-mode config.
+Add a minimal rockchip,pm-rk3568 driver, the stock config and the
+PMIC_SLEEP pin mux. Measured: 105 mA -> ~70 mA in deep suspend.
+---
+diff -uNr a/arch/arm64/boot/dts/rockchip/rk3566-gkd-mini-plus.dts b/arch/arm64/boot/dts/rockchip/rk3566-gkd-mini-plus.dts
+--- a/arch/arm64/boot/dts/rockchip/rk3566-gkd-mini-plus.dts	2026-11-01 18:34:29.378411707 +0900
++++ b/arch/arm64/boot/dts/rockchip/rk3566-gkd-mini-plus.dts	2026-11-01 18:34:29.400021299 +0900
+@@ -461,7 +461,7 @@
+             #clock-cells = <0x1>;
+             #sound-dai-cells = <0x0>;
+             pinctrl-names = "default";
+-            pinctrl-0 = <0x23 0x24>;
++            pinctrl-0 = <0x23 0x24 0x207>;
+             wakeup-source;
+             system-power-controller;
+             phandle = <0xC8>;
+@@ -5137,4 +5137,9 @@
+             default-state = "off";
+         };
+     };
++    rockchip-suspend {
++        compatible = "rockchip,pm-rk3568";
++        rockchip,sleep-mode-config = <0x5ec>;
++        rockchip,wakeup-config = <0x10>;
++    };
+ };
+diff -uNr a/drivers/soc/rockchip/Makefile b/drivers/soc/rockchip/Makefile
+--- a/drivers/soc/rockchip/Makefile	2026-11-01 18:34:29.372817675 +0900
++++ b/drivers/soc/rockchip/Makefile	2026-11-01 18:34:29.399234805 +0900
+@@ -5,3 +5,4 @@
+ obj-$(CONFIG_ROCKCHIP_GRF) += grf.o
+ obj-$(CONFIG_ROCKCHIP_IODOMAIN) += io-domain.o
+ obj-$(CONFIG_ROCKCHIP_DTPM) += dtpm.o
++obj-$(CONFIG_ARCH_ROCKCHIP)	+= rockchip_pm_config.o
+diff -uNr a/drivers/soc/rockchip/rockchip_pm_config.c b/drivers/soc/rockchip/rockchip_pm_config.c
+--- a/drivers/soc/rockchip/rockchip_pm_config.c	1970-01-01 09:00:00.000000000 +0900
++++ b/drivers/soc/rockchip/rockchip_pm_config.c	2026-11-01 18:34:29.381175529 +0900
+@@ -0,0 +1,60 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * Hand the board's sleep-mode config to the vendor BL31 (rockchip,pm-rk3568),
++ * as the BSP rockchip_pm_config driver does. Without it the vendor firmware
++ * keeps the logic rails and PLLs up across system suspend.
++ */
++#include <linux/arm-smccc.h>
++#include <linux/module.h>
++#include <linux/of.h>
++#include <linux/platform_device.h>
++
++#define SIP_SUSPEND_MODE	0x82000003
++#define SUSPEND_MODE_CONFIG	0x01
++#define WKUP_SOURCE_CONFIG	0x02
++#define SUSPEND_DEBUG_ENABLE	0x05
++
++static unsigned long rockchip_pm_sip(unsigned long ctrl, unsigned long config)
++{
++	struct arm_smccc_res res;
++
++	arm_smccc_smc(SIP_SUSPEND_MODE, ctrl, config, 0, 0, 0, 0, 0, &res);
++	return res.a0;
++}
++
++static int rockchip_pm_config_probe(struct platform_device *pdev)
++{
++	struct device_node *np = pdev->dev.of_node;
++	u32 mode, wakeup, debug = 0;
++	unsigned long ret;
++
++	if (of_property_read_u32(np, "rockchip,sleep-mode-config", &mode) ||
++	    of_property_read_u32(np, "rockchip,wakeup-config", &wakeup))
++		return dev_err_probe(&pdev->dev, -EINVAL, "sleep config missing\n");
++	of_property_read_u32(np, "rockchip,sleep-debug-en", &debug);
++
++	ret = rockchip_pm_sip(SUSPEND_MODE_CONFIG, mode);
++	if (ret)
++		return dev_err_probe(&pdev->dev, -EIO,
++				     "firmware refused sleep mode %#x: %#lx\n",
++				     mode, ret);
++	rockchip_pm_sip(WKUP_SOURCE_CONFIG, wakeup);
++	rockchip_pm_sip(SUSPEND_DEBUG_ENABLE, debug);
++
++	dev_info(&pdev->dev, "sleep mode %#x, wakeup %#x\n", mode, wakeup);
++	return 0;
++}
++
++static const struct of_device_id rockchip_pm_config_match[] = {
++	{ .compatible = "rockchip,pm-rk3568" },
++	{ }
++};
++
++static struct platform_driver rockchip_pm_config_driver = {
++	.probe = rockchip_pm_config_probe,
++	.driver = {
++		.name = "rockchip-pm-config",
++		.of_match_table = rockchip_pm_config_match,
++	},
++};
++builtin_platform_driver(rockchip_pm_config_driver);

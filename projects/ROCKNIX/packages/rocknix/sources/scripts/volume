@@ -12,6 +12,12 @@ VOLUME=$(get_setting "audio.volume")
 MAX_VOLUME=100
 MIN_VOLUME=0
 STEP=5
+# GKD: the % scale is cubic (10% = -60 dB, 5% = -78 dB): small steps at the quiet end,
+# where headphones sit. <10%: 1, <20%: 2, else 5.
+case ${1} in
+  "+"|"up") [ "${VOLUME:-50}" -lt 10 ] && STEP=1 || { [ "${VOLUME:-50}" -lt 20 ] && STEP=2; } ;;
+  "-"|"down") [ "${VOLUME:-50}" -le 10 ] && STEP=1 || { [ "${VOLUME:-50}" -le 20 ] && STEP=2; } ;;
+esac
 
 case ${1} in
   "+"|"up")
@@ -40,4 +46,7 @@ then
 fi
 
 pactl -- set-sink-volume @DEFAULT_SINK@ ${VOLUME}%
+# Setting a volume also unmutes: fake suspend mutes the sink and WirePlumber restores that on the
+# next boot if the power was cut before resume, after which the volume keys did nothing.
+pactl -- set-sink-mute @DEFAULT_SINK@ false
 set_setting "audio.volume" ${VOLUME}

@@ -34,6 +34,16 @@ fi
 #Link  .config/flycast to .local
 ln -sf "/storage/roms/bios/dc" "/storage/roms/dreamcast/data"
 
+# On an exFAT games card the link above fails and data stays a real folder, where Flycast also
+# looks for the NAOMI / Atomiswave BIOS: copy the arcade BIOS sets there.
+if [ -d "/storage/roms/dreamcast/data" ] && [ ! -L "/storage/roms/dreamcast/data" ]; then
+  for BIOS in naomi.zip naomi2.zip awbios.zip airlbios.zip f355bios.zip f355dlx.zip hod2bios.zip; do
+    if [ -f "/storage/roms/bios/dc/${BIOS}" ] && [ ! -e "/storage/roms/dreamcast/data/${BIOS}" ]; then
+      cp "/storage/roms/bios/dc/${BIOS}" "/storage/roms/dreamcast/data/${BIOS}"
+    fi
+  done
+fi
+
 
 #Make sure flycast gptk config exists
 if [ ! -f "${CONF_DIR}/flycast.gptk" ]; then
@@ -144,6 +154,11 @@ fi
   echo "Launching /usr/bin/flycast ${1}"
 
 #Run flycast emulator
-$GPTOKEYB "flycast" -c "${CONF_DIR}/flycast.gptk" &
+# FLYCAST_NO_GPTOKEYB: devices whose Flycast joypad mapping has all hotkeys (see the device quirks).
+if [ -z "${FLYCAST_NO_GPTOKEYB}" ]; then
+  $GPTOKEYB "flycast" -c "${CONF_DIR}/flycast.gptk" &
+fi
 ${EMUPERF} /usr/bin/flycast "${1}"
-kill -9 "$(pidof gptokeyb)"
+if [ -z "${FLYCAST_NO_GPTOKEYB}" ]; then
+  kill -9 "$(pidof gptokeyb)"
+fi

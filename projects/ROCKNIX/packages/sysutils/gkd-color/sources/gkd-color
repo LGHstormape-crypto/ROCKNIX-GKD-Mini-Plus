@@ -1,0 +1,165 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# gkd-color - screen colour helper (feeds gkd-colord via /run/gkd-color)
+
+. /etc/profile
+
+OUT=/run/gkd-color
+PRESETS=/storage/.config/gkd/color-presets
+MAXUSER=20
+TAB="$(printf '\t')"
+NL="$(printf '\n_')"
+NL="${NL%_}"
+
+num_or() {  # value default -> numeric value or default
+  case "$1" in
+    ''|*[!0-9.]*|*.*.*|.) echo "$2" ;;
+    *) echo "$1" ;;
+  esac
+}
+
+# Writes the settings file from TEMP R G B (percent)
+write_settings() {
+  T=$(num_or "$1" 6500); R=$(num_or "$2" 100); G=$(num_or "$3" 100); B=$(num_or "$4" 100)
+  VALUES=$(awk -v T="$T" -v R="$R" -v G="$G" -v B="$B" '
+    function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v) }
+    function pw(x, e) { return exp(e * log(x)) }
+    function wp(k, ch,   t, r, g, b) {
+      t = k / 100
+      r = (t <= 66) ? 255 : 329.698727446 * pw(t - 60, -0.1332047592)
+      g = (t <= 66) ? 99.4708025861 * log(t) - 161.1195681661 : 288.1221695283 * pw(t - 60, -0.0755148492)
+      if (t >= 66) b = 255; else if (t <= 19) b = 0; else b = 138.5177312231 * log(t - 10) - 305.0447927307
+      r = clamp(r, 0, 255); g = clamp(g, 0, 255); b = clamp(b, 0, 255)
+      return (ch == 1) ? r : (ch == 2 ? g : b)
+    }
+    BEGIN {
+      T = clamp(T + 0, 1000, 10000)
+      R = clamp(R + 0, 0, 100); G = clamp(G + 0, 0, 100); B = clamp(B + 0, 0, 100)
+      r = clamp(wp(T, 1) / wp(6500, 1) * R / 100, 0, 1)
+      g = clamp(wp(T, 2) / wp(6500, 2) * G / 100, 0, 1)
+      b = clamp(wp(T, 3) / wp(6500, 3) * B / 100, 0, 1)
+      printf "%.6f %.6f %.6f 1\n", r, g, b
+    }')
+  echo "${VALUES}" > "${OUT}.tmp.$$" && mv "${OUT}.tmp.$$" "${OUT}"
+}
+
+write_saved() {
+  write_settings "$(get_setting display.color.temp)" "$(get_setting display.color.red)" \
+                 "$(get_setting display.color.green)" "$(get_setting display.color.blue)"
+}
+
+notify() {
+  if systemctl is-active --quiet gkd-color; then
+    systemctl kill -s HUP gkd-color
+  else
+    systemctl start gkd-color
+  fi
+}
+
+# Prints "KIND<TAB>TEMP R G B<TAB>NAME" lines
+list_presets() {
+  printf 'builtin\t6500 100 100 100\toriginal\n'
+  printf 'builtin\t7500 100 100 100\tcool\n'
+  printf 'builtin\t6000 100 100 100\twarm1\n'
+  printf 'builtin\t5500 100 100 100\twarm2\n'
+  printf 'builtin\t5000 100 100 100\twarm3\n'
+  printf 'builtin\t4500 100 100 100\twarm4\n'
+  [ -f "${PRESETS}" ] || return 0
+  while IFS= read -r line || [ -n "${line}" ]; do
+    [ -n "${line}" ] || continue
+    set -f; set -- ${line}; set +f
+    [ $# -ge 5 ] || continue
+    printf 'user\t%s %s %s %s\t%s\n' "$1" "$2" "$3" "$4" "${line#"$1 $2 $3 $4 "}"
+  done < "${PRESETS}"
+}
+
+valid_name() {
+  case "$1" in
+    '') return 1 ;;
+    *"${TAB}"*|*"${NL}"*) return 1 ;;
+  esac
+  return 0
+}
+
+# user preset lines except the one named ${NAME}
+other_presets() {
+  [ -f "${PRESETS}" ] || return 0
+  while IFS= read -r line || [ -n "${line}" ]; do
+    [ -n "${line}" ] || continue
+    set -f; set -- ${line}; set +f
+    [ $# -ge 5 ] || continue
+    [ "${line#"$1 $2 $3 $4 "}" = "${NAME}" ] || printf '%s\n' "${line}"
+  done < "${PRESETS}"
+}
+
+write_presets() {  # reads stdin
+  mkdir -p "$(dirname "${PRESETS}")"
+  cat > "${PRESETS}.tmp.$$" && mv "${PRESETS}.tmp.$$" "${PRESETS}"
+}
+
+case "$1" in
+  apply)
+    if [ $# -ge 5 ]; then
+      write_settings "$2" "$3" "$4" "$5"
+    else
+      write_saved
+    fi
+    notify
+    ;;
+  prepare)
+    write_saved
+    ;;
+  reset)
+    echo "1 1 1 1" > "${OUT}.tmp.$$" && mv "${OUT}.tmp.$$" "${OUT}"
+    notify
+    ;;
+  presets)
+    list_presets
+    ;;
+  save)
+    NAME="$2"
+    valid_name "${NAME}" || exit 1
+    T=$(num_or "$(get_setting display.color.temp)" 6500)
+    R=$(num_or "$(get_setting display.color.red)" 100)
+    G=$(num_or "$(get_setting display.color.green)" 100)
+    B=$(num_or "$(get_setting display.color.blue)" 100)
+    REST=$(other_presets)
+    COUNT=0
+    [ -n "${REST}" ] && COUNT=$(printf '%s\n' "${REST}" | wc -l)
+    [ "${COUNT}" -lt "${MAXUSER}" ] || exit 2
+    {
+      [ -z "${REST}" ] || printf '%s\n' "${REST}"
+      printf '%s %s %s %s %s\n' "${T}" "${R}" "${G}" "${B}" "${NAME}"
+    } | write_presets
+    ;;
+  delete)
+    NAME="$2"
+    valid_name "${NAME}" || exit 1
+    REST=$(other_presets)
+    {
+      [ -z "${REST}" ] || printf '%s\n' "${REST}"
+    } | write_presets
+    ;;
+  use)
+    KIND="$2"; NAME="$3"
+    LINE=""
+    while IFS="${TAB}" read -r k v n; do
+      if [ "${k}" = "${KIND}" ] && [ "${n}" = "${NAME}" ]; then LINE="${v}"; break; fi
+    done <<EOF
+$(list_presets)
+EOF
+    [ -n "${LINE}" ] || exit 1
+    set -- ${LINE}
+    set_setting display.color.temp "$1"
+    set_setting display.color.red "$2"
+    set_setting display.color.green "$3"
+    set_setting display.color.blue "$4"
+    set_setting display.color.preset "${KIND}:${NAME}"
+    write_settings "$1" "$2" "$3" "$4"
+    notify
+    ;;
+  *)
+    echo "usage: gkd-color apply [TEMP R G B] | prepare | reset | presets | save NAME | delete NAME | use KIND NAME" >&2
+    exit 1
+    ;;
+esac

@@ -1,0 +1,44 @@
+RPG Maker games (PocketMZ)
+Up / down: scroll, left / right: text size, A or B: close
+(Put a .txt with the same name as the game's .rpgmz launcher in roms/rpgmz and L1 + X shows that game's own guide)
+
+[Buttons]
+A: OK; B or Start: cancel / menu
+Y or Select: dash (Shift); X: D key
+L1 / R1: page; L2 / R2: S / A keys (fast forward / auto in many games)
+D-pad, left stick: move
+Right stick: mouse pointer; R3 left click, L3 right click (for point-and-click games)
+Buttons can be changed per game in the PocketMZ menu > Key mapping (applies at once)
+
+[Hold F2 and press]
+F2 + F1: PocketMZ menu (frame rate, speed, FPS display, volume, render resolution,
+  key mapping, save backups, quit game)
+F2 + Start: quit the game
+F2 + Select: back to the title screen
+F2 + L3: save screen; F2 + R3: load screen
+  (RPG Maker has no save states; use the game's own saves)
+F2 + L1: slow motion (half speed) on / off
+F2 + R1: hold for fast forward (3x)
+F2 + A: pause / resume
+F2 + X: screenshot (saved in roms/screenshots)
+F2 + Y: show / hide FPS
+F2 + up / down: game volume (10% steps)
+L1 + Select + Start: force quit (if the game hangs)
+
+[Adding games]
+1. Copy the game folder to roms/rpgmaker: for MV the folder that contains www,
+   for MZ the folder that directly contains data, js and index.html.
+   Subfolders can be used as categories (the scan looks 4 levels down)
+2. Tools > PocketMZ settings > Scan games. The game lists refresh by themselves
+   and the game shows up under RPGMZ
+Encrypted packages with only a Game.exe (Enigma) must first be unpacked on a PC with the PocketMZ converter.
+
+[Save backups]
+When a game starts and its saves have changed, one backup is made (the latest 5 are kept).
+Restore: PocketMZ menu > Save backups > pick one > restore
+(the current saves are copied aside first, then the game goes back to the title screen)
+
+[If a game is slow]
+Press F2 + F1 and check: frame rate 30, speed x1, render resolution "Screen size"
+(all defaults; 60 or "Game size" is slower; render resolution applies from the next start).
+Big games short of memory: Tools > PocketMZ settings > Game defaults > close ES while playing.

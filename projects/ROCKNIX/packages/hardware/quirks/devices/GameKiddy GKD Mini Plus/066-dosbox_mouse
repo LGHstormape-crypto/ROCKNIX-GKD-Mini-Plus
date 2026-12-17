@@ -1,0 +1,14 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: DOSBox Pure pad 1 = "Mouse w/ Right Analog": right stick moves the
+# mouse, L1/R1 = left/right click, X = middle click, L2/R2 = mouse faster/slower; the other
+# buttons keep the generic keyboard keys (D-pad arrows, Start Enter, Select Esc, ...).
+# Its default "Generic Keyboard" put Home/End/PageUp/PageDown on the right stick, so mouse games
+# could not be played. RetroArch only takes the device type from a remap file (config overrides
+# are reset to joypad). Only created once: a remap saved from RetroArch is kept.
+# 769 = RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD, PRESET_MOUSE_RIGHT_ANALOG - PRESET_GENERICKEYBOARD)
+
+DIR="/storage/remappings/DOSBox-pure"
+[ -e "${DIR}/DOSBox-pure.rmp" ] && exit 0
+mkdir -p "${DIR}"
+echo 'input_libretro_device_p1 = "769"' >"${DIR}/DOSBox-pure.rmp"

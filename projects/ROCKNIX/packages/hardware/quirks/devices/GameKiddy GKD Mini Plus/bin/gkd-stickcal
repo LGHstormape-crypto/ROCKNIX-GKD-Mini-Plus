@@ -1,0 +1,28 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: stick centres and dead zone (rocknix-joypad patch 0005).
+# The sticks do not come back to the same rest point, and the driver only took their centres
+# once at boot. As an EmulationStation game-start hook (linked by 090-services) the centres are
+# taken again: the player has just pressed A and is not touching the sticks; the driver keeps
+# the old centre of a stick that is pushed. "boot" (from 090-services) applies the setting
+# gkd.stick.deadzone (ADC units, 0-899; the device tree gives the default).
+
+SYS=/sys/devices/platform/rocknix-joypad
+[ -w "${SYS}/recalibrate" ] || exit 0
+
+if [ "$1" = "boot" ]; then
+  # gkd33 work-around for the drifting mouse in PC-98 games, not needed with this driver (and it
+  # would add a second dead zone): removed while it is still exactly what was written.
+  PC98="/storage/.config/retroarch/config/Neko Project II kai/Neko Project II kai.cfg"
+  [ "$(cat "${PC98}" 2>/dev/null)" = 'input_analog_deadzone = "0.200000"' ] && rm -f "${PC98}"
+  . /etc/profile.d/001-functions
+  DZ="$(get_setting gkd.stick.deadzone)"
+  case "${DZ}" in
+    ''|*[!0-9]*) ;;
+    *) echo "${DZ}" >"${SYS}/deadzone" 2>/dev/null ;;
+  esac
+  exit 0
+fi
+
+echo 1 >"${SYS}/recalibrate"
+exit 0

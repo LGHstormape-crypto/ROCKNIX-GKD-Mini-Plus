@@ -1,0 +1,153 @@
+From: GKD Mini Plus port
+Subject: [PATCH] rocknix-joypad: left stick as D-pad (sysfs stick_dpad)
+
+/sys/devices/platform/<joypad>/stick_dpad: when 1, the left stick also presses BTN_DPAD_* past
+half travel (released below 35%), so emulators of consoles without an analog stick get D-pad
+input from the stick without a per-emulator mapping. Only after the stick was seen centred, so
+a removed stick module cannot hold a direction down.
+
+--- a/rocknix-joypad.c
++++ b/rocknix-joypad.c
+@@ -102,8 +102,20 @@
+ 	u16 boost_strong;
+ 	bool has_rumble;
+ 	bool rumble_enabled;
++
++	/* left stick also presses the D-pad buttons (sysfs stick_dpad) */
++	bool stick_dpad;
++	/* the stick was seen centred since stick_dpad was turned on */
++	bool stick_armed;
++	/* STICK_DIR_* the stick is currently pressing */
++	unsigned int stick_dirs;
+ };
+ 
++#define STICK_DIR_UP	BIT(0)
++#define STICK_DIR_DOWN	BIT(1)
++#define STICK_DIR_LEFT	BIT(2)
++#define STICK_DIR_RIGHT	BIT(3)
++
+ /*----------------------------------------------------------------------------*/
+ /*
+  * The PWM stays enabled and the motor is stopped with a 0% duty cycle:
+@@ -249,6 +261,79 @@
+ }
+ 
+ /*----------------------------------------------------------------------------*/
++/*
++ * Stick to D-pad: a direction is pressed past half travel and released below
++ * 35%, so it does not chatter at the threshold. Diagonals press two buttons.
++ */
++static unsigned int stick_dpad_dirs(int x, int y, int max, unsigned int old)
++{
++	int on = max / 2, off = max * 35 / 100;
++	unsigned int dirs = 0;
++
++	if (x <= -((old & STICK_DIR_LEFT) ? off : on))
++		dirs |= STICK_DIR_LEFT;
++	if (x >= ((old & STICK_DIR_RIGHT) ? off : on))
++		dirs |= STICK_DIR_RIGHT;
++	if (y <= -((old & STICK_DIR_UP) ? off : on))
++		dirs |= STICK_DIR_UP;
++	if (y >= ((old & STICK_DIR_DOWN) ? off : on))
++		dirs |= STICK_DIR_DOWN;
++
++	return dirs;
++}
++
++static int stick_dpad_pressed(struct joypad *joypad, int code)
++{
++	switch (code) {
++	case BTN_DPAD_UP:	return !!(joypad->stick_dirs & STICK_DIR_UP);
++	case BTN_DPAD_DOWN:	return !!(joypad->stick_dirs & STICK_DIR_DOWN);
++	case BTN_DPAD_LEFT:	return !!(joypad->stick_dirs & STICK_DIR_LEFT);
++	case BTN_DPAD_RIGHT:	return !!(joypad->stick_dirs & STICK_DIR_RIGHT);
++	}
++	return 0;
++}
++
++/*
++ * /sys/devices/platform/<joypad>/stick_dpad [rw]
++ * 1: the left stick also presses the D-pad buttons, for emulators of
++ * consoles without an analog stick that cannot map one themselves.
++ */
++static ssize_t stick_dpad_show(struct device *dev,
++			       struct device_attribute *attr, char *buf)
++{
++	struct joypad *joypad = dev_get_drvdata(dev);
++
++	return sysfs_emit(buf, "%d\n", joypad->stick_dpad ? 1 : 0);
++}
++
++static ssize_t stick_dpad_store(struct device *dev,
++				struct device_attribute *attr,
++				const char *buf, size_t count)
++{
++	struct joypad *joypad = dev_get_drvdata(dev);
++	bool enable;
++
++	if (kstrtobool(buf, &enable))
++		return -EINVAL;
++
++	mutex_lock(&joypad->lock);
++	joypad->stick_dpad = enable;
++	joypad->stick_armed = false;
++	mutex_unlock(&joypad->lock);
++
++	return count;
++}
++static DEVICE_ATTR_RW(stick_dpad);
++
++static struct attribute *joypad_attrs[] = {
++	&dev_attr_stick_dpad.attr,
++	NULL,
++};
++
++static const struct attribute_group joypad_attr_group = {
++	.attrs = joypad_attrs,
++};
++
+ static void joypad_gpio_check(struct input_polled_dev *poll_dev)
+ {
+ 	struct joypad *joypad = poll_dev->private;
+@@ -258,6 +343,8 @@
+ 		struct bt_gpio *gpio = &joypad->gpios[nbtn];
+ 
+ 		value = gpiod_get_value_cansleep(gpio->desc);
++		if (gpio->report_type == EV_KEY)
++			value |= stick_dpad_pressed(joypad, gpio->linux_code);
+ 		if (value != gpio->old_value) {
+ 			input_event(poll_dev->input,
+ 				gpio->report_type,
+@@ -336,6 +423,21 @@
+ 		input_report_abs(poll_dev->input,
+ 			adcy->report_type,
+ 			adcy->invert ? adcy->value * (-1) : adcy->value);
++
++		if (adcx->report_type == ABS_X && adcy->report_type == ABS_Y) {
++			int x = adcx->invert ? -adcx->value : adcx->value;
++			int y = adcy->invert ? -adcy->value : adcy->value;
++
++			/*
++			 * Only once the stick has been seen centred: a removed stick
++			 * module must not hold a direction down.
++			 */
++			if (joypad->stick_dpad && !joypad->stick_armed &&
++			    abs(x) < adcx->max / 5 && abs(y) < adcx->max / 5)
++				joypad->stick_armed = true;
++			joypad->stick_dirs = !joypad->stick_armed ? 0 :
++				stick_dpad_dirs(x, y, adcx->max, joypad->stick_dirs);
++		}
+ 	}
+ 	input_sync(poll_dev->input);
+ }
+@@ -763,6 +865,10 @@
+ 		dev_info(dev, "rumble setup success\n");
+ 	}
+ 
++	error = devm_device_add_group(dev, &joypad_attr_group);
++	if (error)
++		return error;
++
+ 	/* poll input device setup */
+ 	error = joypad_input_setup(dev, joypad);
+ 	if (error) {

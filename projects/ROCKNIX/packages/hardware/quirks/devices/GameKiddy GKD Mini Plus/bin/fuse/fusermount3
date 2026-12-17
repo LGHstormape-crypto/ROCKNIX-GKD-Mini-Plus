@@ -1,0 +1,4 @@
+#!/bin/sh
+# rclone (1.71) runs fusermount3; this system ships libfuse 2's fusermount, which takes the same
+# mount / unmount arguments rclone uses. Put first in PATH by gkd-pcfiles.
+exec /usr/bin/fusermount "$@"

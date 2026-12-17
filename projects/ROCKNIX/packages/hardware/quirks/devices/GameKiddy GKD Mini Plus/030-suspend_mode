@@ -1,0 +1,28 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: real suspend (deep), power key to sleep and to wake.
+# Suspend used to hang the board: the unused USB host1 OHCI (fd8c0000) is runtime suspended with
+# nothing attached, and waking it to suspend it (or to shut it down or unbind it) hangs the bus.
+# The device tree now disables it. With an older device tree, mask suspend in systemd so nothing
+# can enter it, and keep ROCKNIX's fake suspend (screen off, input blocked, game frozen).
+
+. /etc/profile.d/001-functions
+
+if [ "$(tr -d '\0' </proc/device-tree/usb@fd8c0000/status 2>/dev/null)" != "disabled" ]; then
+  mkdir -p /run/systemd/system
+  for UNIT in sleep.target suspend.target hibernate.target hybrid-sleep.target \
+              suspend-then-hibernate.target systemd-suspend.service
+  do
+    ln -sf /dev/null /run/systemd/system/${UNIT}
+  done
+  systemctl daemon-reload
+  [ "$(get_setting system.suspendmode)" = "off" ] || /usr/bin/suspendmode off
+  exit 0
+fi
+
+# Earlier versions of this file forced "off": switch to deep once, then keep the user's choice
+# (System settings > suspend mode; "off" brings fake suspend back).
+if [ -z "$(get_setting gkd.realsuspend)" ]; then
+  /usr/bin/suspendmode mem
+  set_setting gkd.realsuspend 1
+fi

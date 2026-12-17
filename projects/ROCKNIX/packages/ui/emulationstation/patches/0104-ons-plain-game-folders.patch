@@ -1,0 +1,41 @@
+From: GKD Mini Plus port
+Subject: [PATCH] ons: plain folders with a script file are games
+
+ONScripter games are folders. ES only listed a folder as a game when its name carried the
+system extension (<title>.ons). In the "ons" system, a folder that directly contains an
+NScripter script (0.txt, 00.txt, nscript.dat, nscr_sec.dat, nscript.___, pscript.dat,
+onscript.nt*) is now a game too.
+
+--- a/es-app/src/SystemData.cpp
++++ b/es-app/src/SystemData.cpp
+@@ -349,6 +349,21 @@
+ 	LOG(LogInfo) << "Deferred folder scan of " << getName() << ": " << (fileMap.size() - before) << " new entries";
+ }
+ 
++// gkd: an ONScripter game is a plain folder holding its script file, so a folder in the "ons"
++// system is a game when it contains one (folders named <title>.ons still match the extension).
++static bool isOnsGameFolder(const std::string& path)
++{
++	static const std::unordered_set<std::string> scripts = {
++		"0.txt", "00.txt", "nscript.dat", "nscr_sec.dat", "nscript.___", "pscript.dat",
++		"onscript.nt", "onscript.nt2", "onscript.nt3" };
++
++	for (auto& f : Utils::FileSystem::getDirectoryFiles(path))
++		if (!f.directory && scripts.count(Utils::String::toLower(Utils::FileSystem::getFileName(f.path))))
++			return true;
++
++	return false;
++}
++
+ void SystemData::populateFolder(FolderData* folder, std::unordered_map<std::string, FileData*>& fileMap)
+ {
+ 	const std::string& folderPath = folder->getPath();
+@@ -412,7 +427,7 @@
+ 			continue;
+ 		}
+ 
+-		if(mEnvData->isValidExtension(extension))
++		if(mEnvData->isValidExtension(extension) || (fileInfo.directory && getName() == "ons" && isOnsGameFolder(filePath)))
+ 		{
+ 			FileData* newGame = new FileData(GAME, filePath, this);
+ 

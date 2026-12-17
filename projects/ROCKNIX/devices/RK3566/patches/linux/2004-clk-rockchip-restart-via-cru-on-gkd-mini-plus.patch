@@ -1,0 +1,26 @@
+From: GKD Mini Plus port
+Subject: [PATCH] clk: rockchip: restart through the CRU first on the GKD Mini Plus
+
+The RK809 restart handler powers the board down and relies on the PMIC to
+power it up again, which this board does not do reliably. Give the CRU
+global reset the highest priority on the GKD Mini Plus.
+---
+diff --git a/drivers/clk/rockchip/clk.c b/drivers/clk/rockchip/clk.c
+--- a/drivers/clk/rockchip/clk.c
++++ b/drivers/clk/rockchip/clk.c
+@@ -20,5 +20,6 @@
+ #include <linux/io.h>
+ #include <linux/mfd/syscon.h>
++#include <linux/of.h>
+ #include <linux/platform_device.h>
+ #include <linux/regmap.h>
+ #include <linux/reboot.h>
+@@ -788,4 +789,8 @@
+ 	rst_base = ctx->reg_base;
+ 	reg_restart = reg;
+ 	cb_restart = cb;
++	/* GKD Mini Plus: restart with the CRU reset, not the RK809 power cycle. */
++	if (of_machine_is_compatible("gamekiddy,gkd-mini-plus"))
++		rockchip_restart_handler.priority = 255;
++
+ 	ret = register_restart_handler(&rockchip_restart_handler);

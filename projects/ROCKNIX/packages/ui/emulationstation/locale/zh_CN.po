@@ -1,0 +1,2073 @@
+# Simplified Chinese additions for ROCKNIX EmulationStation (GameKiddy GKD Mini Plus port).
+# Merged in front of the upstream zh_CN catalog at build time (msgcat --use-first).
+msgid ""
+msgstr ""
+"Project-Id-Version: batocera-es v34beta(2022/04/06)\n"
+"PO-Revision-Date: 2026-10-31 12:00+0800\n"
+"Last-Translator: GKD Mini Plus port\n"
+"Language-Team: mikakunin,王二,monyxie\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "ANALOG STICKS LEDS"
+msgstr "摇杆灯"
+
+msgid "AUTOCONFIGURE RETROARCH HOTKEYS"
+msgstr "自动配置 RetroArch 热键"
+
+msgid "ENABLE RUMBLE"
+msgstr "启用震动"
+
+msgid "JOIN A NETPLAY GAME"
+msgstr "加入联网游戏"
+
+msgid "NETPLAY NICKNAME"
+msgstr "联网昵称"
+
+msgid "NETPLAY HOST"
+msgstr "联网主机"
+
+msgid "NETPLAY PORT"
+msgstr "联网端口"
+
+msgid "SYSTEM MANAGEMENT AND RESET"
+msgstr "系统管理与重置"
+
+msgid "BACKUP CONFIGURATIONS"
+msgstr "备份配置"
+
+msgid "WARNING THIS WILL RESTART EMULATIONSTATION!\n\nAFTER THE SCRIPT IS DONE REMEMBER TO COPY THE FILE /storage/roms/backup/ROCKNIX_BACKUP.zip TO SOME PLACE SAFE OR IT WILL BE DELETED ON NEXT REBOOT!\n\nBACKUP CURRENT CONFIG AND RESTART?"
+msgstr "警告：这将重启 EmulationStation！\n\n脚本完成后请务必把 /storage/roms/backup/ROCKNIX_BACKUP.zip 复制到安全的地方，否则下次重启时会被删除！\n\n备份当前配置并重启？"
+
+msgid "RESTORE FROM BACKUP"
+msgstr "从备份恢复"
+
+msgid "WARNING THIS WILL REBOOT YOUR DEVICE!\n\nYOUR EXISTING CONFIGURATION WILL BE OVERWRITTEN!\n\nRESTORE FROM BACKUP AND RESTART?"
+msgstr "警告：这将重启设备！\n\n现有配置将被覆盖！\n\n从备份恢复并重启？"
+
+msgid "EMULATOR MANAGEMENT"
+msgstr "模拟器管理"
+
+msgid "RESET RETROARCH CONFIG TO DEFAULT"
+msgstr "重置 RetroArch 配置为默认"
+
+msgid "WARNING: RETROARCH CONFIG WILL RESET TO DEFAULT\n\nPER-CORE CONFIGURATIONS WILL NOT BE AFFECTED AND NO BACKUP WILL BE CREATED!\n\nRESET RETROARCH CONFIG TO DEFAULT?"
+msgstr "警告：RetroArch 配置将重置为默认\n\n各核心的单独配置不受影响，且不会创建备份！\n\n重置 RetroArch 配置为默认？"
+
+msgid "RESET OVERLAYS (CORES, CHEATS, JOYPADS, ETC)"
+msgstr "重置用户覆盖文件（核心、金手指、手柄等）"
+
+msgid "WARNING: ALL CUSTOM RETROARCH OVERLAYS WILL BE REMOVED\n\nCUSTOM CORES, JOYSTICKS, CHEATS, ETC. NO BACKUP WILL BE CREATED!\n\nRESET RETROARCH OVERLAYS TO DEFAULT?"
+msgstr "警告：所有自定义的 RetroArch 覆盖文件都将被删除\n\n包括自定义核心、手柄、金手指等，且不会创建备份！\n\n将 RetroArch 覆盖文件重置为默认？"
+
+msgid "FULLY RESET RETROARCH"
+msgstr "完全重置 RetroArch"
+
+msgid "WARNING: RETROARCH AND ALL USER SAVED CONFIGURATIONS WILL RESET TO DEFAULT\n\nPER-CORE CONFIGURATIONS WILL BE REMOVED AND NO BACKUP WILL BE CREATED!\n\nRESET RETROARCH?"
+msgstr "警告：RetroArch 及所有用户保存的配置都将重置为默认\n\n各核心的单独配置将被删除，且不会创建备份！\n\n重置 RetroArch？"
+
+msgid "RESET MEDNAFEN CONFIG TO DEFAULT"
+msgstr "重置 Mednafen 配置为默认"
+
+msgid "WARNING: MEDNAFEN CONFIG WILL RESET TO DEFAULT\n\nNO BACKUP WILL BE CREATED!\n\nRESET MEDNAFEN CONFIG TO DEFAULT?"
+msgstr "警告：Mednafen 配置将重置为默认\n\n不会创建备份！\n\n重置 Mednafen 配置为默认？"
+
+msgid "RESET STANDALONE EMULATOR CONFIGS TO DEFAULT"
+msgstr "重置独立模拟器配置为默认"
+
+msgid "WARNING: STANDALONE EMULATOR CONFIGS WILL RESET TO DEFAULT\n\nNO BACKUP WILL BE CREATED!\n\nRESET STANDALONE EMULATOR CONFIGS TO DEFAULT?"
+msgstr "警告：独立模拟器配置将重置为默认\n\n不会创建备份！\n\n重置独立模拟器配置为默认？"
+
+msgid "FULLY RESET PORTMASTER"
+msgstr "完全重置 PortMaster"
+
+msgid "WARNING: PORTMASTER WILL RESET TO DEFAULT\n\nNO BACKUP WILL BE CREATED!\n\nRESET RESET PORTMASTER TO DEFAULT?"
+msgstr "警告：PortMaster 将重置为默认\n\n不会创建备份！\n\n重置 PortMaster 为默认？"
+
+msgid "SYSTEM MANAGEMENT"
+msgstr "系统管理"
+
+msgid "AUDIO RESET"
+msgstr "重置音频"
+
+msgid "WARNING: AUDIO SETTINGS WILL BE RESET TO DEFAULTS AND THE SYSTEM WILL REBOOT!\n\nRESET AUDIO AND RESTART?"
+msgstr "警告：音频设置将恢复默认，系统将重启！\n\n重置音频并重启？"
+
+msgid "RESET BATTERY FUEL GAUGE"
+msgstr "重置电量计"
+
+msgid "WARNING: THE PMIC FUEL GAUGE WILL BE RESET AND THE SYSTEM WILL POWER OFF!\n\nLEAVE THE CHARGER UNPLUGGED AND POWER THE DEVICE BACK ON AFTER A FEW SECONDS. THE BATTERY LEVEL IS RE-ESTIMATED FROM THE RESTING BATTERY VOLTAGE AND BECOMES ACCURATE AGAIN AFTER A FULL CHARGE.\n\nRESET FUEL GAUGE AND POWER OFF?"
+msgstr "警告：PMIC 电量计将被重置，系统将关机！\n\n请保持不插充电器，几秒后再开机。电量会根据静置时的电池电压重新估算，充满一次后恢复准确。\n\n重置电量计并关机？"
+
+msgid "FACTORY RESET"
+msgstr "恢复出厂设置"
+
+msgid "WARNING: YOUR DATA AND ALL OTHER CONFIGURATIONS WILL BE RESET TO DEFAULTS!\n\nIF YOU WANT TO KEEP YOUR SETTINGS MAKE A BACKUP AND SAVE IT ON AN EXTERNAL DRIVE BEFORE RUNING THIS OPTION!\n\nEJECT YOUR GAME CARD BEFORE PROCEEDING!\n\nRESET SYSTEM AND RESTART?"
+msgstr "警告：你的数据和所有配置都将恢复为默认！\n\n如需保留设置，请先备份并保存到外部存储后再执行此操作！\n\n继续前请取出游戏卡！\n\n重置系统并重启？"
+
+msgid "FORCE NEXT UPDATE"
+msgstr "强制下次更新"
+
+msgid "UPDATE BRANCH"
+msgstr "更新分支"
+
+msgid "TIMEZONE"
+msgstr "时区"
+
+msgid "ENABLE MANGOHUD OVERLAY"
+msgstr "启用 MangoHud 叠加层"
+
+msgid "ENABLE TOUCHSCREEN KEYBOARD"
+msgstr "启用触屏键盘"
+
+msgid "ENABLE ROCKNIX SCREENSHOT"
+msgstr "启用 ROCKNIX 截图"
+
+msgid "SCREEN BRIGHTNESS"
+msgstr "屏幕亮度"
+
+msgid "BOTTOM SCREEN CONTENT"
+msgstr "下屏内容"
+
+msgid "VIRTUAL CONSOLE"
+msgstr "虚拟控制台"
+
+msgid "DISPLAY MODE"
+msgstr "显示模式"
+
+msgid "DISABLE POWER LED"
+msgstr "关闭电源指示灯"
+
+msgid "LED COLOR"
+msgstr "指示灯颜色"
+
+msgid "MAX"
+msgstr "最高"
+
+msgid "MID"
+msgstr "中"
+
+msgid "MIN"
+msgstr "最低"
+
+msgid "ANALOG STICKS LED COLOR"
+msgstr "摇杆灯颜色"
+
+msgid "THIS DEVICE IS"
+msgstr "本设备为"
+
+msgid "Device will be switched on next reboot"
+msgstr "设备将在下次重启后切换"
+
+msgid "Reboot now"
+msgstr "立即重启"
+
+msgid "later"
+msgstr "稍后"
+
+msgid "AUTODETECT GAMES CARD"
+msgstr "自动检测游戏卡"
+
+msgid "ENABLE MERGED STORAGE"
+msgstr "启用合并存储"
+
+msgid "MERGED STORAGE PRIMARY CARD"
+msgstr "合并存储主卡"
+
+msgid "EXTERNAL"
+msgstr "外置"
+
+msgid "WARNING: CHANGING THE PRIMARY CARD CAN CAUSE ACCESS TO GAMES TO BE LOST, REQUIRING MANUAL INTERVENTION TO CORRECT. CONTINUE?"
+msgstr "警告：更改主卡可能导致无法访问游戏，需要手动修复。是否继续？"
+
+msgid "EJECT MICROSD CARD"
+msgstr "弹出 microSD 卡"
+
+msgid "You may now remove the card."
+msgstr "现在可以取出存储卡了。"
+
+msgid "PERFORMANCE"
+msgstr "性能"
+
+msgid "COOLING PROFILE"
+msgstr "散热模式"
+
+msgid "QUIET"
+msgstr "安静"
+
+msgid "MODERATE"
+msgstr "适中"
+
+msgid "AGGRESSIVE"
+msgstr "激进"
+
+msgid "DEFAULT SCALING GOVERNOR"
+msgstr "默认 CPU 调频策略"
+
+msgid "DEFAULT GPU SCALING GOVERNOR"
+msgstr "默认 GPU 调频策略"
+
+msgid "ENABLE CPU OVERCLOCK"
+msgstr "启用 CPU 超频"
+
+msgid "GPU MAX CLOCK SPEED"
+msgstr "GPU 最高频率"
+
+msgid "GPU OVERCLOCK SPEED"
+msgstr "GPU 超频频率"
+
+msgid "ENABLE GPU OVERCLOCK"
+msgstr "启用 GPU 超频"
+
+msgid "GPU DRIVER"
+msgstr "GPU 驱动"
+
+msgid "GPU driver will be switched on next reboot"
+msgstr "GPU 驱动将在下次重启后切换"
+
+msgid "TWEAKS"
+msgstr "微调"
+
+msgid "SUSPEND"
+msgstr "休眠"
+
+msgid "DEVICE SUSPEND MODE"
+msgstr "设备休眠模式"
+
+msgid "ENABLE SUSPEND"
+msgstr "启用休眠"
+
+msgid "ENABLE TIMED SHUTDOWN"
+msgstr "启用定时关机"
+
+msgid "SHUTDOWN DELAY"
+msgstr "关机延时"
+
+msgid "SHUTDOWN DELAY (IN GAME)"
+msgstr "关机延时（游戏中）"
+
+msgid "ENABLE CORE PARKING"
+msgstr "启用 CPU 核心休眠"
+
+msgid "ENABLE DPMS"
+msgstr "启用 DPMS 屏幕节能"
+
+msgid "BATTERY"
+msgstr "电池"
+
+msgid "Enable batteryplus voltage-based capacity estimates."
+msgstr "启用 BatteryPlus 基于电压的电量估算。"
+
+msgid "ENABLE BATTERYPLUS"
+msgstr "启用 BatteryPlus"
+
+msgid "WARNING: You are altering hardware parameters that may yield your system unstable or unbootable. In this case you will need to recover by manually editing extlinux/extlinux.conf on the ROCKNIX partition from a PC, by removing the whole line starting with: FDTOVERLAYS. \n The changes will be applied on next reboot"
+msgstr "警告：你正在修改硬件参数，可能导致系统不稳定或无法启动。届时需要在电脑上手动编辑 ROCKNIX 分区中的 extlinux/extlinux.conf，删除以 FDTOVERLAYS 开头的整行来恢复。\n 更改将在下次重启后生效"
+
+msgid "SYSTEM OPTIONS"
+msgstr "系统选项"
+
+msgid "CORES USED"
+msgstr "使用核心数"
+
+msgid "LITTLE"
+msgstr "小核"
+
+msgid "CPU SCALING GOVERNOR"
+msgstr "CPU 调频策略"
+
+msgid "GPU SCALING GOVERNOR"
+msgstr "GPU 调频策略"
+
+msgid "MANGOHUD OVERLAY"
+msgstr "MangoHud 叠加层"
+
+msgid "MOONLIGHT GAME STREAMING"
+msgstr "Moonlight 串流"
+
+msgid "CONTROL OPTIONS"
+msgstr "控制选项"
+
+msgid "DISABLE TOUCHSCREEN IN EMULATIONSTATION"
+msgstr "在 EmulationStation 中禁用触屏"
+
+msgid "SHOW VIDEO PREVIEWS"
+msgstr "显示视频预览"
+
+msgid "ENABLE AUDIBLE BATTERY WARNING"
+msgstr "启用低电量提示音"
+
+msgid "BATTERY WARNING THRESHOLD"
+msgstr "低电量提醒阈值"
+
+msgid "AVAILABLE IP ADDRESSES:\n\n"
+msgstr "可用 IP 地址：\n\n"
+
+msgid "ENABLE WIFI GPIO"
+msgstr "启用 WiFi GPIO"
+
+msgid "WI-FI NETWORKS"
+msgstr "WiFi 网络"
+
+msgid "LOCAL PLAY MODE"
+msgstr "本地联机模式"
+
+msgid "LOCAL PLAY ID"
+msgstr "本地联机编号"
+
+msgid "1 (HOST)"
+msgstr "1（主机）"
+
+msgid "2 (CLIENT 1)"
+msgstr "2（客户端 1）"
+
+msgid "3 (CLIENT 2)"
+msgstr "3（客户端 2）"
+
+msgid "4 (CLIENT 3)"
+msgstr "4（客户端 3）"
+
+msgid "NETWORK SERVICES"
+msgstr "网络服务"
+
+msgid "ENABLE SSH"
+msgstr "启用 SSH"
+
+msgid "ENABLE SAMBA"
+msgstr "启用 Samba"
+
+msgid "ENABLE SIMPLE HTTP SERVER"
+msgstr "启用简易 HTTP 服务器"
+
+msgid "USB GADGET FUNCTION"
+msgstr "USB 连接功能"
+
+msgid "USB Networking enabled, the device IP is "
+msgstr "USB 网络已启用，设备 IP 为 "
+
+msgid "CLOUD SERVICES"
+msgstr "云服务"
+
+msgid "ENABLE SYNCTHING"
+msgstr "启用 Syncthing"
+
+msgid "MOUNT CLOUD DRIVE"
+msgstr "挂载云盘"
+
+msgid "VPN SERVICES"
+msgstr "VPN 服务"
+
+msgid "TAILSCALE REAUTHENTICATE:\n"
+msgstr "Tailscale 重新认证：\n"
+
+msgid "RESTART EMULATIONSTATION"
+msgstr "重启 EmulationStation"
+
+msgid "REALLY RESTART EMULATIONSTATION?"
+msgstr "确定重启 EmulationStation？"
+
+msgid "QUIT CURRENT GAME"
+msgstr "退出当前游戏"
+
+msgid "UPDATE MOONLIGHT GAMES"
+msgstr "更新 Moonlight 游戏列表"
+
+msgid "Unable to connect to server"
+msgstr "无法连接到服务器"
+
+msgid "PAIR WITH SERVER"
+msgstr "与服务器配对"
+
+msgid "Succesfully paired with server"
+msgstr "已成功与服务器配对"
+
+msgid "UNPAIR WITH SERVER"
+msgstr "取消与服务器配对"
+
+msgid "Unpaired and settings cleared"
+msgstr "已取消配对并清除设置"
+
+msgid "Unpaired from server"
+msgstr "已与服务器取消配对"
+
+msgid "SERVER IP"
+msgstr "服务器 IP"
+
+msgid "PAIRING PIN"
+msgstr "配对 PIN 码"
+
+msgid "HOST"
+msgstr "主机"
+
+msgid "LED NOTIFICATIONS"
+msgstr "指示灯通知"
+
+msgid "SAVED"
+msgstr "已保存"
+
+msgid "NETWORK OPTIONS FOR: "
+msgstr "网络选项："
+
+msgid "NETWORK FORGOTTEN"
+msgstr "已忘记网络"
+
+msgid "CONNECTING..."
+msgstr "正在连接..."
+
+msgid "CONNECTED SUCCESSFULLY"
+msgstr "连接成功"
+
+msgid "FAILED TO CONNECT"
+msgstr "连接失败"
+
+msgid "WI-FI KEY FOR "
+msgstr "WiFi 密码："
+
+msgid "ENTER WI-FI SSID"
+msgstr "输入 WiFi 名称 (SSID)"
+
+msgid "AGREE"
+msgstr "同意"
+
+msgctxt "game_options"
+msgid "1 Frame speculative audio execution"
+msgstr "1 帧推测执行（音频）"
+
+msgctxt "game_options"
+msgid "1 Frame speculative video execution"
+msgstr "1 帧推测执行（视频）"
+
+msgctxt "game_options"
+msgid "1 frame"
+msgstr "1 帧"
+
+msgctxt "game_options"
+msgid "100% (default)"
+msgstr "100%（默认）"
+
+msgctxt "game_options"
+msgid "100% speed (normal)"
+msgstr "100% 速度（正常）"
+
+msgctxt "game_options"
+msgid "130% speed"
+msgstr "130% 速度"
+
+msgctxt "game_options"
+msgid "16M Extended RAM"
+msgstr "16M 扩展内存"
+
+msgctxt "game_options"
+msgid "180% speed"
+msgstr "180% 速度"
+
+msgctxt "game_options"
+msgid "1M Backup RAM"
+msgstr "1M 备份内存"
+
+msgctxt "game_options"
+msgid "1M Extended RAM"
+msgstr "1M 扩展内存"
+
+msgctxt "game_options"
+msgid "1x (default)"
+msgstr "1x（默认）"
+
+msgctxt "game_options"
+msgid "2 frames"
+msgstr "2 帧"
+
+msgctxt "game_options"
+msgid "2M Backup RAM"
+msgstr "2M 备份内存"
+
+msgctxt "game_options"
+msgid "3 frames"
+msgstr "3 帧"
+
+msgctxt "game_options"
+msgid "300% speed"
+msgstr "300% 速度"
+
+msgctxt "game_options"
+msgid "3dmode"
+msgstr "3D 模式"
+
+msgctxt "game_options"
+msgid "3dpad"
+msgstr "3D 手柄"
+
+msgctxt "game_options"
+msgid "4M Backup RAM"
+msgstr "4M 备份内存"
+
+msgctxt "game_options"
+msgid "4M Extended RAM"
+msgstr "4M 扩展内存"
+
+msgctxt "game_options"
+msgid "50% speed"
+msgstr "50% 速度"
+
+msgctxt "game_options"
+msgid "512K Backup RAM"
+msgstr "512K 备份内存"
+
+msgctxt "game_options"
+msgid "60% speed"
+msgstr "60% 速度"
+
+msgctxt "game_options"
+msgid "75% speed"
+msgstr "75% 速度"
+
+msgctxt "game_options"
+msgid "EUR"
+msgstr "欧版"
+
+msgctxt "game_options"
+msgid "JAP"
+msgstr "日版"
+
+msgctxt "game_options"
+msgid "Max"
+msgstr "最高"
+
+msgctxt "game_options"
+msgid "Memory"
+msgstr "记忆卡"
+
+msgctxt "game_options"
+msgid "Native 3DS"
+msgstr "3DS 原生"
+
+msgctxt "game_options"
+msgid "No speculative audio execution"
+msgstr "不推测执行（音频）"
+
+msgctxt "game_options"
+msgid "No speculative video execution"
+msgstr "不推测执行（视频）"
+
+msgctxt "game_options"
+msgid "None"
+msgstr "无"
+
+msgctxt "game_options"
+msgid "Off"
+msgstr "关闭"
+
+msgctxt "game_options"
+msgid "On"
+msgstr "开启"
+
+msgctxt "game_options"
+msgid "Original"
+msgstr "原始"
+
+msgctxt "game_options"
+msgid "Original/Meshed"
+msgstr "原始/网格"
+
+msgctxt "game_options"
+msgid "Perspective Correction"
+msgstr "透视校正"
+
+msgctxt "game_options"
+msgid "Rumble"
+msgstr "震动包"
+
+msgctxt "game_options"
+msgid "Stretch To Fill"
+msgstr "拉伸填满"
+
+msgctxt "game_options"
+msgid "True"
+msgstr "是"
+
+msgctxt "game_options"
+msgid "USA"
+msgstr "美版"
+
+msgctxt "game_options"
+msgid "Wii U Classic Controller"
+msgstr "Wii U 经典手柄"
+
+msgctxt "game_options"
+msgid "Wii U Pro Controller"
+msgstr "Wii U Pro 手柄"
+
+msgctxt "game_options"
+msgid "accurate"
+msgstr "精确"
+
+msgctxt "game_options"
+msgid "accurate (recommended)"
+msgstr "精确（推荐）"
+
+msgctxt "game_options"
+msgid "accurate (simple)"
+msgstr "精确（简单）"
+
+msgctxt "game_options"
+msgid "accurate hardware shaders"
+msgstr "精确硬件着色器"
+
+msgctxt "game_options"
+msgid "accurate hle (cxd4)"
+msgstr "精确 HLE (cxd4)"
+
+msgctxt "game_options"
+msgid "addon cartridge"
+msgstr "扩展卡带"
+
+msgctxt "game_options"
+msgid "anaglyph"
+msgstr "红蓝 3D"
+
+msgctxt "game_options"
+msgid "analog"
+msgstr "模拟"
+
+msgctxt "game_options"
+msgid "anisotropic filtering"
+msgstr "各向异性过滤"
+
+msgctxt "game_options"
+msgid "anti aliasing"
+msgstr "抗锯齿"
+
+msgctxt "game_options"
+msgid "approximate"
+msgstr "近似"
+
+msgctxt "game_options"
+msgid "approximate (fast)"
+msgstr "近似（快）"
+
+msgctxt "game_options"
+msgid "armsx2 turnip (default)"
+msgstr "ARMSX2 Turnip（默认）"
+
+msgctxt "game_options"
+msgid "aspect"
+msgstr "保持比例"
+
+msgctxt "game_options"
+msgid "aspect ratio"
+msgstr "画面比例"
+
+msgctxt "game_options"
+msgid "aspect_int"
+msgstr "保持比例（整数）"
+
+msgctxt "game_options"
+msgid "async shader compile"
+msgstr "异步着色器编译"
+
+msgctxt "game_options"
+msgid "async texture streaming"
+msgstr "异步纹理流"
+
+msgctxt "game_options"
+msgid "audio backend"
+msgstr "音频后端"
+
+msgctxt "game_options"
+msgid "auto"
+msgstr "自动"
+
+msgctxt "game_options"
+msgid "auto frame skip"
+msgstr "自动跳帧"
+
+msgctxt "game_options"
+msgid "auto frame skipping"
+msgstr "自动跳帧"
+
+msgctxt "game_options"
+msgid "auto swap discs"
+msgstr "自动换碟"
+
+msgctxt "game_options"
+msgid "autodetect"
+msgstr "自动检测"
+
+msgctxt "game_options"
+msgid "automatic"
+msgstr "自动"
+
+msgctxt "game_options"
+msgid "autosave"
+msgstr "自动存档"
+
+msgctxt "game_options"
+msgid "backup"
+msgstr "备份内存"
+
+msgctxt "game_options"
+msgid "balanced"
+msgstr "均衡"
+
+msgctxt "game_options"
+msgid "bicubic"
+msgstr "双三次"
+
+msgctxt "game_options"
+msgid "big / small"
+msgstr "大 / 小"
+
+msgctxt "game_options"
+msgid "bilinear"
+msgstr "双线性"
+
+msgctxt "game_options"
+msgid "bilinear (default)"
+msgstr "双线性（默认）"
+
+msgctxt "game_options"
+msgid "bilinear filtering"
+msgstr "双线性过滤"
+
+msgctxt "game_options"
+msgid "black"
+msgstr "黑色"
+
+msgctxt "game_options"
+msgid "blue"
+msgstr "蓝色"
+
+msgctxt "game_options"
+msgid "bottom"
+msgstr "下屏"
+
+msgctxt "game_options"
+msgid "bottom center"
+msgstr "底部居中"
+
+msgctxt "game_options"
+msgid "bottom emphasis"
+msgstr "下屏为主"
+
+msgctxt "game_options"
+msgid "bottom left"
+msgstr "左下"
+
+msgctxt "game_options"
+msgid "bottom only"
+msgstr "仅下屏"
+
+msgctxt "game_options"
+msgid "bottom right"
+msgstr "右下"
+
+msgctxt "game_options"
+msgid "cache shaders"
+msgstr "缓存着色器"
+
+msgctxt "game_options"
+msgid "cache shaders to disk"
+msgstr "着色器缓存到磁盘"
+
+msgctxt "game_options"
+msgid "cart"
+msgstr "卡带"
+
+msgctxt "game_options"
+msgid "cart.auto_default"
+msgstr "默认卡带"
+
+msgctxt "game_options"
+msgid "cdspeed"
+msgstr "CD 读取速度"
+
+msgctxt "game_options"
+msgid "center"
+msgstr "居中"
+
+msgctxt "game_options"
+msgid "cheevos"
+msgstr "RetroAchievements 成就"
+
+msgctxt "game_options"
+msgid "chunky pixels"
+msgstr "粗像素"
+
+msgctxt "game_options"
+msgid "circle"
+msgstr "圆圈键"
+
+msgctxt "game_options"
+msgid "clipsides"
+msgstr "裁切左右边缘"
+
+msgctxt "game_options"
+msgid "clock speed"
+msgstr "时钟频率"
+
+msgctxt "game_options"
+msgid "compute shader"
+msgstr "计算着色器"
+
+msgctxt "game_options"
+msgid "confirm button"
+msgstr "确认键"
+
+msgctxt "game_options"
+msgid "console type"
+msgstr "主机类型"
+
+msgctxt "game_options"
+msgid "controller layout"
+msgstr "手柄布局"
+
+msgctxt "game_options"
+msgid "controller pak"
+msgstr "手柄扩展包"
+
+msgctxt "game_options"
+msgid "core plugin"
+msgstr "核心插件"
+
+msgctxt "game_options"
+msgid "correct_aspect"
+msgstr "修正画面比例"
+
+msgctxt "game_options"
+msgid "cpu clock speed"
+msgstr "CPU 频率"
+
+msgctxt "game_options"
+msgid "cpu oc"
+msgstr "CPU 超频"
+
+msgctxt "game_options"
+msgid "cpu speed"
+msgstr "CPU 速度"
+
+msgctxt "game_options"
+msgid "cpu underclock (weak devices)"
+msgstr "CPU 降频（低性能设备）"
+
+msgctxt "game_options"
+msgid "cpu_emulation"
+msgstr "CPU 模拟方式"
+
+msgctxt "game_options"
+msgid "crop"
+msgstr "裁切"
+
+msgctxt "game_options"
+msgid "cross (default)"
+msgstr "叉键（默认）"
+
+msgctxt "game_options"
+msgid "crt filter"
+msgstr "CRT 滤镜"
+
+msgctxt "game_options"
+msgid "custom"
+msgstr "自定义"
+
+msgctxt "game_options"
+msgid "cx4.clock_rate"
+msgstr "CX4 时钟频率"
+
+msgctxt "game_options"
+msgid "cyan"
+msgstr "青色"
+
+msgctxt "game_options"
+msgid "default (bilinear)"
+msgstr "默认（双线性）"
+
+msgctxt "game_options"
+msgid "device type"
+msgstr "设备类型"
+
+msgctxt "game_options"
+msgid "digital"
+msgstr "数字"
+
+msgctxt "game_options"
+msgid "direct boot"
+msgstr "直接启动"
+
+msgctxt "game_options"
+msgid "disable (ignore transfers)"
+msgstr "禁用（忽略传输）"
+
+msgctxt "game_options"
+msgid "disable gyro"
+msgstr "禁用陀螺仪"
+
+msgctxt "game_options"
+msgid "disable readbacks (synchronize gs thread)"
+msgstr "禁用回读（同步 GS 线程）"
+
+msgctxt "game_options"
+msgid "disable right eye render"
+msgstr "禁用右眼渲染"
+
+msgctxt "game_options"
+msgid "disable surface sync"
+msgstr "禁用表面同步"
+
+msgctxt "game_options"
+msgid "disabled"
+msgstr "禁用"
+
+msgctxt "game_options"
+msgid "dominant (horizontal)"
+msgstr "主屏为主（横向）"
+
+msgctxt "game_options"
+msgid "dominant (vertical)"
+msgstr "主屏为主（纵向）"
+
+msgctxt "game_options"
+msgid "double buffered (default)"
+msgstr "双缓冲（默认）"
+
+msgctxt "game_options"
+msgid "double buffering"
+msgstr "双缓冲"
+
+msgctxt "game_options"
+msgid "downscale filter"
+msgstr "缩小滤镜"
+
+msgctxt "game_options"
+msgid "ee cycle rate"
+msgstr "EE 周期速率"
+
+msgctxt "game_options"
+msgid "ee cycle skip"
+msgstr "EE 周期跳过"
+
+msgctxt "game_options"
+msgid "emulate mouse"
+msgstr "模拟鼠标"
+
+msgctxt "game_options"
+msgid "enable cheats"
+msgstr "启用金手指"
+
+msgctxt "game_options"
+msgid "enable widescreen patches"
+msgstr "启用宽屏补丁"
+
+msgctxt "game_options"
+msgid "even"
+msgstr "平分"
+
+msgctxt "game_options"
+msgid "external host"
+msgstr "外部主机"
+
+msgctxt "game_options"
+msgid "extram1"
+msgstr "1MB 扩展内存"
+
+msgctxt "game_options"
+msgid "extram4"
+msgstr "4MB 扩展内存"
+
+msgctxt "game_options"
+msgid "faint"
+msgstr "淡"
+
+msgctxt "game_options"
+msgid "false"
+msgstr "否"
+
+msgctxt "game_options"
+msgid "fast"
+msgstr "快速"
+
+msgctxt "game_options"
+msgid "fast (mupen)"
+msgstr "快速 (mupen)"
+
+msgctxt "game_options"
+msgid "fast cart loading"
+msgstr "快速读卡"
+
+msgctxt "game_options"
+msgid "fast hle (mupen)"
+msgstr "快速 HLE (mupen)"
+
+msgctxt "game_options"
+msgid "file loading delay"
+msgstr "文件加载延迟"
+
+msgctxt "game_options"
+msgid "fit"
+msgstr "适配方式"
+
+msgctxt "game_options"
+msgid "fit to main screen"
+msgstr "适应主屏"
+
+msgctxt "game_options"
+msgid "follow 3d renderer"
+msgstr "跟随 3D 渲染器"
+
+msgctxt "game_options"
+msgid "force hle bios"
+msgstr "强制使用 HLE BIOS"
+
+msgctxt "game_options"
+msgid "forced"
+msgstr "强制"
+
+msgctxt "game_options"
+msgid "forced exc. srpite"
+msgstr "强制（不含精灵）"
+
+msgctxt "game_options"
+msgid "forcesgx"
+msgstr "强制 SuperGrafx"
+
+msgctxt "game_options"
+msgid "fps hack"
+msgstr "帧率修改"
+
+msgctxt "game_options"
+msgid "fps limit"
+msgstr "帧率限制"
+
+msgctxt "game_options"
+msgid "frame limit"
+msgstr "帧率限制"
+
+msgctxt "game_options"
+msgid "frame skip"
+msgstr "跳帧"
+
+msgctxt "game_options"
+msgid "frameskip"
+msgstr "跳帧"
+
+msgctxt "game_options"
+msgid "full"
+msgstr "全屏"
+
+msgctxt "game_options"
+msgid "fullscreen"
+msgstr "全屏"
+
+msgctxt "game_options"
+msgid "fullscreen scaling"
+msgstr "全屏缩放"
+
+msgctxt "game_options"
+msgid "fullspeed"
+msgstr "全速"
+
+msgctxt "game_options"
+msgid "game aspect ratio"
+msgstr "游戏画面比例"
+
+msgctxt "game_options"
+msgid "gamecube controller profile"
+msgstr "GameCube 手柄配置"
+
+msgctxt "game_options"
+msgid "gamepad"
+msgstr "手柄"
+
+msgctxt "game_options"
+msgid "gamepad enabled"
+msgstr "启用 GamePad"
+
+msgctxt "game_options"
+msgid "gci folder"
+msgstr "GCI 文件夹"
+
+msgctxt "game_options"
+msgid "gcpad - a east"
+msgstr "GC 手柄 - A 在右"
+
+msgctxt "game_options"
+msgid "gcpad - a south"
+msgstr "GC 手柄 - A 在下"
+
+msgctxt "game_options"
+msgid "gdk backend"
+msgstr "GDK 后端"
+
+msgctxt "game_options"
+msgid "gliden64 profiles"
+msgstr "GLideN64 预设"
+
+msgctxt "game_options"
+msgid "graphics backend"
+msgstr "图形后端"
+
+msgctxt "game_options"
+msgid "green"
+msgstr "绿色"
+
+msgctxt "game_options"
+msgid "gun"
+msgstr "光枪"
+
+msgctxt "game_options"
+msgid "gx2 draw done sync"
+msgstr "GX2 绘制完成同步"
+
+msgctxt "game_options"
+msgid "hardware shaders"
+msgstr "硬件着色器"
+
+msgctxt "game_options"
+msgid "hashless texture cache"
+msgstr "无哈希纹理缓存"
+
+msgctxt "game_options"
+msgid "high"
+msgstr "高"
+
+msgctxt "game_options"
+msgid "high accuracy"
+msgstr "高精度"
+
+msgctxt "game_options"
+msgid "high level (fast)"
+msgstr "高级模拟（快）"
+
+msgctxt "game_options"
+msgid "hires 3d"
+msgstr "高分辨率 3D"
+
+msgctxt "game_options"
+msgid "horizontal"
+msgstr "横向"
+
+msgctxt "game_options"
+msgid "hotkey enable button"
+msgstr "热键启用键"
+
+msgctxt "game_options"
+msgid "hw download mode"
+msgstr "硬件下载模式"
+
+msgctxt "game_options"
+msgid "hybrid"
+msgstr "混合"
+
+msgctxt "game_options"
+msgid "hybrid (slow)"
+msgstr "混合（慢）"
+
+msgctxt "game_options"
+msgid "input configuration"
+msgstr "输入配置"
+
+msgctxt "game_options"
+msgid "input.port1"
+msgstr "端口 1 设备"
+
+msgctxt "game_options"
+msgid "input.port1.3dpad.mode.defpos"
+msgstr "3D 手柄默认模式"
+
+msgctxt "game_options"
+msgid "integer"
+msgstr "整数"
+
+msgctxt "game_options"
+msgid "integer scale"
+msgstr "整数缩放"
+
+msgctxt "game_options"
+msgid "integer scaling"
+msgstr "整数缩放"
+
+msgctxt "game_options"
+msgid "internal ps3 resolution"
+msgstr "PS3 内部分辨率"
+
+msgctxt "game_options"
+msgid "internal resolution"
+msgstr "内部分辨率"
+
+msgctxt "game_options"
+msgid "internal resolution scale"
+msgstr "内部分辨率倍数"
+
+msgctxt "game_options"
+msgid "keep aspect ratio"
+msgstr "保持画面比例"
+
+msgctxt "game_options"
+msgid "lcd grid"
+msgstr "LCD 网格"
+
+msgctxt "game_options"
+msgid "left"
+msgstr "左眼"
+
+msgctxt "game_options"
+msgid "legacy (default)"
+msgstr "旧版（默认）"
+
+msgctxt "game_options"
+msgid "letterbox"
+msgstr "黑边"
+
+msgctxt "game_options"
+msgid "low"
+msgstr "低"
+
+msgctxt "game_options"
+msgid "low level (accurate)"
+msgstr "低级模拟（精确）"
+
+msgctxt "game_options"
+msgid "lsfg enable"
+msgstr "启用 LSFG"
+
+msgctxt "game_options"
+msgid "lsfg flow scale"
+msgstr "LSFG 光流缩放"
+
+msgctxt "game_options"
+msgid "lsfg multiplier"
+msgstr "LSFG 倍数"
+
+msgctxt "game_options"
+msgid "lsfg performance mode"
+msgstr "LSFG 性能模式"
+
+msgctxt "game_options"
+msgid "main screen"
+msgstr "主屏"
+
+msgctxt "game_options"
+msgid "max"
+msgstr "最大"
+
+msgctxt "game_options"
+msgid "maximum underclock"
+msgstr "最大降频"
+
+msgctxt "game_options"
+msgid "medium"
+msgstr "中"
+
+msgctxt "game_options"
+msgid "memory"
+msgstr "记忆卡"
+
+msgctxt "game_options"
+msgid "memory card"
+msgstr "记忆卡"
+
+msgctxt "game_options"
+msgid "memory mapping"
+msgstr "内存映射"
+
+msgctxt "game_options"
+msgid "microphone sensitivity"
+msgstr "麦克风灵敏度"
+
+msgctxt "game_options"
+msgid "mild underclock"
+msgstr "轻度降频"
+
+msgctxt "game_options"
+msgid "mode / guide"
+msgstr "Mode / Guide 键"
+
+msgctxt "game_options"
+msgid "moderate underclock"
+msgstr "中度降频"
+
+msgctxt "game_options"
+msgid "multithreaded rsx"
+msgstr "多线程 RSX"
+
+msgctxt "game_options"
+msgid "n64 gamepad"
+msgstr "N64 手柄"
+
+msgctxt "game_options"
+msgid "native"
+msgstr "原生"
+
+msgctxt "game_options"
+msgid "native (240p)"
+msgstr "原生 (240p)"
+
+msgctxt "game_options"
+msgid "native buffered"
+msgstr "原生缓冲"
+
+msgctxt "game_options"
+msgid "nearest"
+msgstr "最近邻"
+
+msgctxt "game_options"
+msgid "nearest neighbor"
+msgstr "最近邻"
+
+msgctxt "game_options"
+msgid "netplay"
+msgstr "联网游戏"
+
+msgctxt "game_options"
+msgid "network features"
+msgstr "网络功能"
+
+msgctxt "game_options"
+msgid "new"
+msgstr "新版"
+
+msgctxt "game_options"
+msgid "ngs audio"
+msgstr "NGS 音频"
+
+msgctxt "game_options"
+msgid "nintendo"
+msgstr "任天堂布局"
+
+msgctxt "game_options"
+msgid "no"
+msgstr "否"
+
+msgctxt "game_options"
+msgid "no - stacked shoulders (default)"
+msgstr "否 - 肩键上下排列（默认）"
+
+msgctxt "game_options"
+msgid "no8lim"
+msgstr "取消 8 精灵限制"
+
+msgctxt "game_options"
+msgid "none"
+msgstr "无"
+
+msgctxt "game_options"
+msgid "normal"
+msgstr "普通"
+
+msgctxt "game_options"
+msgid "nospritelimit"
+msgstr "取消精灵数量限制"
+
+msgctxt "game_options"
+msgid "notification position"
+msgstr "通知位置"
+
+msgctxt "game_options"
+msgid "notification text color"
+msgstr "通知文字颜色"
+
+msgctxt "game_options"
+msgid "notification text scale"
+msgstr "通知文字大小"
+
+msgctxt "game_options"
+msgid "notification text transparency"
+msgstr "通知文字透明度"
+
+msgctxt "game_options"
+msgid "ocmultiplier"
+msgstr "超频倍率"
+
+msgctxt "game_options"
+msgid "off"
+msgstr "关闭"
+
+msgctxt "game_options"
+msgid "off (default)"
+msgstr "关闭（默认）"
+
+msgctxt "game_options"
+msgid "off (most accurate)"
+msgstr "关闭（最精确）"
+
+msgctxt "game_options"
+msgid "on"
+msgstr "开启"
+
+msgctxt "game_options"
+msgid "on (default)"
+msgstr "开启（默认）"
+
+msgctxt "game_options"
+msgid "online enabled"
+msgstr "启用在线功能"
+
+msgctxt "game_options"
+msgid "opengl (classic)"
+msgstr "OpenGL（经典）"
+
+msgctxt "game_options"
+msgid "opengl (computer shader)"
+msgstr "OpenGL（计算着色器）"
+
+msgctxt "game_options"
+msgid "original"
+msgstr "原始"
+
+msgctxt "game_options"
+msgid "original ratio"
+msgstr "原始比例"
+
+msgctxt "game_options"
+msgid "overclock n64"
+msgstr "N64 超频"
+
+msgctxt "game_options"
+msgid "overlay draw calls"
+msgstr "叠加层显示绘制调用"
+
+msgctxt "game_options"
+msgid "overlay position"
+msgstr "叠加层位置"
+
+msgctxt "game_options"
+msgid "overlay show cpu per core usage"
+msgstr "叠加层显示每核 CPU 占用"
+
+msgctxt "game_options"
+msgid "overlay show cpu usage"
+msgstr "叠加层显示 CPU 占用"
+
+msgctxt "game_options"
+msgid "overlay show fps"
+msgstr "叠加层显示帧率"
+
+msgctxt "game_options"
+msgid "overlay show ram usage"
+msgstr "叠加层显示内存占用"
+
+msgctxt "game_options"
+msgid "overlay show vram usage"
+msgstr "叠加层显示显存占用"
+
+msgctxt "game_options"
+msgid "overlay text color"
+msgstr "叠加层文字颜色"
+
+msgctxt "game_options"
+msgid "overlay text scale"
+msgstr "叠加层文字大小"
+
+msgctxt "game_options"
+msgid "overlay text transparency"
+msgstr "叠加层文字透明度"
+
+msgctxt "game_options"
+msgid "page table"
+msgstr "页表"
+
+msgctxt "game_options"
+msgid "parallel n64 controller pak"
+msgstr "Parallel N64 手柄扩展包"
+
+msgctxt "game_options"
+msgid "parallel n64 gamespeed"
+msgstr "Parallel N64 游戏速度"
+
+msgctxt "game_options"
+msgid "parallel n64 gfx accuracy"
+msgstr "Parallel N64 图形精度"
+
+msgctxt "game_options"
+msgid "parallel n64 internal resolution"
+msgstr "Parallel N64 内部分辨率"
+
+msgctxt "game_options"
+msgid "parallel n64 video core"
+msgstr "Parallel N64 视频核心"
+
+msgctxt "game_options"
+msgid "performance"
+msgstr "性能"
+
+msgctxt "game_options"
+msgid "performance overlay"
+msgstr "性能叠加层"
+
+msgctxt "game_options"
+msgid "picture in picture"
+msgstr "画中画"
+
+msgctxt "game_options"
+msgid "pink"
+msgstr "粉色"
+
+msgctxt "game_options"
+msgid "precise (slow)"
+msgstr "精确（慢）"
+
+msgctxt "game_options"
+msgid "pstv mode"
+msgstr "PSTV 模式"
+
+msgctxt "game_options"
+msgid "red"
+msgstr "红色"
+
+msgctxt "game_options"
+msgid "relaxed"
+msgstr "宽松"
+
+msgctxt "game_options"
+msgid "relaxed (fastest)"
+msgstr "宽松（最快）"
+
+msgctxt "game_options"
+msgid "rendering engine"
+msgstr "渲染引擎"
+
+msgctxt "game_options"
+msgid "resolution"
+msgstr "分辨率"
+
+msgctxt "game_options"
+msgid "resolution scale"
+msgstr "分辨率倍数"
+
+msgctxt "game_options"
+msgid "rewind"
+msgstr "倒退功能"
+
+msgctxt "game_options"
+msgid "right"
+msgstr "右眼"
+
+msgctxt "game_options"
+msgid "rotate screen"
+msgstr "旋转屏幕"
+
+msgctxt "game_options"
+msgid "rsp plugin"
+msgstr "RSP 插件"
+
+msgctxt "game_options"
+msgid "rumble"
+msgstr "震动"
+
+msgctxt "game_options"
+msgid "safe"
+msgstr "安全"
+
+msgctxt "game_options"
+msgid "save gci region"
+msgstr "GCI 存档区域"
+
+msgctxt "game_options"
+msgid "save type"
+msgstr "存档类型"
+
+msgctxt "game_options"
+msgid "scale"
+msgstr "缩放"
+
+msgctxt "game_options"
+msgid "scanlines"
+msgstr "扫描线"
+
+msgctxt "game_options"
+msgid "screen layout"
+msgstr "屏幕布局"
+
+msgctxt "game_options"
+msgid "screen orientation"
+msgstr "屏幕方向"
+
+msgctxt "game_options"
+msgid "screen rotation"
+msgstr "屏幕旋转"
+
+msgctxt "game_options"
+msgid "screen sizing"
+msgstr "屏幕尺寸"
+
+msgctxt "game_options"
+msgid "screen swap"
+msgstr "交换屏幕"
+
+msgctxt "game_options"
+msgid "select"
+msgstr "Select 键"
+
+msgctxt "game_options"
+msgid "separate windows"
+msgstr "分离窗口"
+
+msgctxt "game_options"
+msgid "shader"
+msgstr "着色器"
+
+msgctxt "game_options"
+msgid "shader mode"
+msgstr "着色器模式"
+
+msgctxt "game_options"
+msgid "shader precision"
+msgstr "着色器精度"
+
+msgctxt "game_options"
+msgid "shader precompile"
+msgstr "着色器预编译"
+
+msgctxt "game_options"
+msgid "show fps"
+msgstr "显示帧率"
+
+msgctxt "game_options"
+msgid "side by side"
+msgstr "左右并排"
+
+msgctxt "game_options"
+msgid "sidebyside"
+msgstr "左右并排"
+
+msgctxt "game_options"
+msgid "simulate 3ds gpu timings"
+msgstr "模拟 3DS GPU 时序"
+
+msgctxt "game_options"
+msgid "simulate headphones plugged"
+msgstr "模拟插入耳机"
+
+msgctxt "game_options"
+msgid "single screen"
+msgstr "单屏"
+
+msgctxt "game_options"
+msgid "skip (fastest"
+msgstr "跳过（最快"
+
+msgctxt "game_options"
+msgid "skip boot animation"
+msgstr "跳过开机动画"
+
+msgctxt "game_options"
+msgid "skip buffer effects"
+msgstr "跳过缓冲效果"
+
+msgctxt "game_options"
+msgid "skip efb cpu access"
+msgstr "跳过 EFB CPU 访问"
+
+msgctxt "game_options"
+msgid "smooth scaling"
+msgstr "平滑缩放"
+
+msgctxt "game_options"
+msgid "software"
+msgstr "软件渲染"
+
+msgctxt "game_options"
+msgid "specialized (fast)"
+msgstr "专用（快）"
+
+msgctxt "game_options"
+msgid "speed hack"
+msgstr "加速修改"
+
+msgctxt "game_options"
+msgid "spex"
+msgstr "推测执行（视频）"
+
+msgctxt "game_options"
+msgid "spex.sound"
+msgstr "推测执行（音频）"
+
+msgctxt "game_options"
+msgid "spirv shader"
+msgstr "SPIR-V 着色器"
+
+msgctxt "game_options"
+msgid "spu xfloat accuracy"
+msgstr "SPU XFloat 精度"
+
+msgctxt "game_options"
+msgid "start ui"
+msgstr "启动界面"
+
+msgctxt "game_options"
+msgid "steam version"
+msgstr "Steam 版本"
+
+msgctxt "game_options"
+msgid "store efb to texture only"
+msgstr "EFB 仅存储为纹理"
+
+msgctxt "game_options"
+msgid "store xfb to texture only"
+msgstr "XFB 仅存储为纹理"
+
+msgctxt "game_options"
+msgid "stretch"
+msgstr "拉伸"
+
+msgctxt "game_options"
+msgid "strong"
+msgstr "强"
+
+msgctxt "game_options"
+msgid "super widescreen"
+msgstr "超宽屏"
+
+msgctxt "game_options"
+msgid "superfx.clock_rate"
+msgstr "SuperFX 时钟频率"
+
+msgctxt "game_options"
+msgid "superfx.icache"
+msgstr "SuperFX 指令缓存"
+
+msgctxt "game_options"
+msgid "swap shoulders"
+msgstr "交换肩键"
+
+msgctxt "game_options"
+msgid "sync gpu thread"
+msgstr "同步 GPU 线程"
+
+msgctxt "game_options"
+msgid "system memory"
+msgstr "系统内存"
+
+msgctxt "game_options"
+msgid "system mesa"
+msgstr "系统 Mesa"
+
+msgctxt "game_options"
+msgid "system_type"
+msgstr "机型"
+
+msgctxt "game_options"
+msgid "tatemode"
+msgstr "竖屏模式"
+
+msgctxt "game_options"
+msgid "tblur"
+msgstr "残影模糊"
+
+msgctxt "game_options"
+msgid "tesselation"
+msgstr "曲面细分"
+
+msgctxt "game_options"
+msgid "texture cache accuracy"
+msgstr "纹理缓存精度"
+
+msgctxt "game_options"
+msgid "threaded 3d"
+msgstr "多线程 3D"
+
+msgctxt "game_options"
+msgid "timing oc (may break games)"
+msgstr "时序超频（可能导致游戏异常）"
+
+msgctxt "game_options"
+msgid "top"
+msgstr "上屏"
+
+msgctxt "game_options"
+msgid "top / bottom"
+msgstr "上 / 下"
+
+msgctxt "game_options"
+msgid "top center"
+msgstr "顶部居中"
+
+msgctxt "game_options"
+msgid "top emphasis"
+msgstr "上屏为主"
+
+msgctxt "game_options"
+msgid "top left"
+msgstr "左上"
+
+msgctxt "game_options"
+msgid "top only"
+msgstr "仅上屏"
+
+msgctxt "game_options"
+msgid "top right"
+msgstr "右上"
+
+msgctxt "game_options"
+msgid "transparency"
+msgstr "透明效果"
+
+msgctxt "game_options"
+msgid "triple buffering"
+msgstr "三缓冲"
+
+msgctxt "game_options"
+msgid "true"
+msgstr "是"
+
+msgctxt "game_options"
+msgid "uber (slowest)"
+msgstr "超级着色器（最慢）"
+
+msgctxt "game_options"
+msgid "ultra"
+msgstr "极高"
+
+msgctxt "game_options"
+msgid "unsynchronized (non-deterministic)"
+msgstr "不同步（非确定性）"
+
+msgctxt "game_options"
+msgid "upscale"
+msgstr "放大"
+
+msgctxt "game_options"
+msgid "upscale filter"
+msgstr "放大滤镜"
+
+msgctxt "game_options"
+msgid "use bios"
+msgstr "使用 BIOS"
+
+msgctxt "game_options"
+msgid "use hlebios"
+msgstr "使用 HLE BIOS"
+
+msgctxt "game_options"
+msgid "vertical"
+msgstr "纵向"
+
+msgctxt "game_options"
+msgid "very high"
+msgstr "很高"
+
+msgctxt "game_options"
+msgid "video plugin"
+msgstr "视频插件"
+
+msgctxt "game_options"
+msgid "vk accurate barriers"
+msgstr "Vulkan 精确屏障"
+
+msgctxt "game_options"
+msgid "vsync"
+msgstr "垂直同步"
+
+msgctxt "game_options"
+msgid "vulkan (default)"
+msgstr "Vulkan（默认）"
+
+msgctxt "game_options"
+msgid "vulkan driver"
+msgstr "Vulkan 驱动"
+
+msgctxt "game_options"
+msgid "white"
+msgstr "白色"
+
+msgctxt "game_options"
+msgid "wide screen"
+msgstr "宽屏"
+
+msgctxt "game_options"
+msgid "widescreen"
+msgstr "宽屏"
+
+msgctxt "game_options"
+msgid "widescreen hack"
+msgstr "宽屏修改"
+
+msgctxt "game_options"
+msgid "wii controller profile"
+msgstr "Wii 手柄配置"
+
+msgctxt "game_options"
+msgid "wiimote - horizontal"
+msgstr "Wiimote - 横握"
+
+msgctxt "game_options"
+msgid "wiimote - vertical"
+msgstr "Wiimote - 竖握"
+
+msgctxt "game_options"
+msgid "wiimote w/ Nunchuck"
+msgstr "Wiimote + 双节棍"
+
+msgctxt "game_options"
+msgid "wiiu controller layout"
+msgstr "Wii U 手柄布局"
+
+msgctxt "game_options"
+msgid "wiiu controller profile"
+msgstr "Wii U 手柄配置"
+
+msgctxt "game_options"
+msgid "write color buffers"
+msgstr "写入颜色缓冲"
+
+msgctxt "game_options"
+msgid "write protect configs"
+msgstr "配置文件写保护"
+
+msgctxt "game_options"
+msgid "xbox"
+msgstr "Xbox 布局"
+
+msgctxt "game_options"
+msgid "xbox - swap shoulders / triggers"
+msgstr "Xbox - 交换肩键/扳机键"
+
+msgctxt "game_options"
+msgid "yellow"
+msgstr "黄色"
+
+msgctxt "game_options"
+msgid "yes"
+msgstr "是"
+
+msgctxt "game_options"
+msgid "yes - inline shoulders"
+msgstr "是 - 肩键并排"
+
+msgctxt "game_options"
+msgid "zcull accuracy"
+msgstr "ZCull 精度"
+
+msgid "ondemand"
+msgstr "按需调频"
+
+msgid "schedutil"
+msgstr "智能调频"
+
+msgid "conservative"
+msgstr "平缓调频"
+
+msgid "interactive"
+msgstr "交互调频"
+
+msgid "simple_ondemand"
+msgstr "按需调频"
+
+msgid "userspace"
+msgstr "手动"
+
+msgid "powersave"
+msgstr "省电（最低频）"
+
+msgid "performance"
+msgstr "性能（最高频）"
+
+msgid "freeze"
+msgstr "浅度休眠"
+
+msgid "mem"
+msgstr "深度休眠"
+
+msgid "standby"
+msgstr "待机"
+
+msgid "network"
+msgstr "网络（USB 网卡）"
+
+msgid "file_transfer"
+msgstr "文件传输（MTP）"
+
+msgctxt "game_options"
+msgid "INTEGER SCALING"
+msgstr "整数缩放"
+
+# Tools > PC files (OpenList) settings, ES patch 0105
+msgid "PC FILES (OPENLIST)"
+msgstr "电脑文件（OpenList）"
+
+msgid "PC ADDRESS (EMPTY = SEARCH)"
+msgstr "电脑地址（留空=自动查找）"
+
+msgid "TEST CONNECTION TO THE PC"
+msgstr "测试连接电脑"
+
+msgid "CONNECTED TO THE PC"
+msgstr "已连上电脑"
+
+msgid "THE PC ANSWERS, BUT THE USERNAME OR PASSWORD IS WRONG"
+msgstr "找到电脑了，但用户名或密码不对"
+
+msgid "PC NOT FOUND: IS IT ON, IS OPENLIST RUNNING, IS IT ON THE SAME NETWORK?"
+msgstr "找不到电脑：请确认电脑开着、OpenList 在运行、和掌机在同一个网络"
+
+msgid "SCREEN COLOR"
+msgstr "屏幕色彩"
+
+msgid "COLOR PRESET"
+msgstr "色彩预设"
+
+msgid "ORIGINAL (6500K)"
+msgstr "原色 (6500K)"
+
+msgid "COOL (7500K)"
+msgstr "偏冷 (7500K)"
+
+msgid "SLIGHTLY WARM (6000K)"
+msgstr "稍暖 (6000K)"
+
+msgid "WARM (5500K)"
+msgstr "暖 (5500K)"
+
+msgid "WARMER (5000K)"
+msgstr "较暖 (5000K)"
+
+msgid "WARMEST (4500K)"
+msgstr "很暖 (4500K)"
+
+msgid "CUSTOM"
+msgstr "自定义"
+
+msgid "DETAILED COLOR SETTINGS"
+msgstr "详细色彩设置"
+
+msgid "COLOR TEMPERATURE"
+msgstr "色温"
+
+msgid "RED"
+msgstr "红"
+
+msgid "GREEN"
+msgstr "绿"
+
+msgid "BLUE"
+msgstr "蓝"
+
+msgid "SAVE AS PRESET"
+msgstr "保存为预设"
+
+msgid "PRESET SAVED"
+msgstr "预设已保存"
+
+msgid "YOU ALREADY HAVE 20 PRESETS. DELETE ONE FIRST."
+msgstr "已经有 20 个预设，请先删除一个。"
+
+msgid "COULD NOT SAVE THE PRESET"
+msgstr "无法保存预设"
+
+msgid "DELETE A PRESET"
+msgstr "删除预设"
+
+msgid "NO SAVED PRESETS"
+msgstr "没有保存的预设"
+
+msgid "DELETE THIS PRESET?"
+msgstr "删除这个预设？"
+
+msgid "RESET TO ORIGINAL COLORS"
+msgstr "恢复原色"
+
+msgid "PRESET NAME"
+msgstr "预设名称"
+

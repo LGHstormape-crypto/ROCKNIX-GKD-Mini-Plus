@@ -1,0 +1,105 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: battery level LEDs, backlight off during a black screensaver, the
+# manual speaker switch (headphone/speaker switching is done by the Rockchip/rk817-sound
+# UCM profile; headphones in the stick module's jack are not detected), the hotkey help
+# (F1 + Select) and the left stick as D-pad for consoles without one.
+
+BIN="$(dirname "$(readlink -f "$0")")/bin"
+for SVC in gkd-leds gkd-speaker gkd-help
+do
+  systemctl is-active -q ${SVC} && continue
+  systemd-run --unit=${SVC} -p Restart=always -p RestartSec=2 /usr/bin/python3 "${BIN}/${SVC}"
+done
+
+for EVENT in screensaver-start screensaver-stop
+do
+  mkdir -p /var/run/emulationstation/scripts/${EVENT}
+  ln -sf "${BIN}/${EVENT}" /var/run/emulationstation/scripts/${EVENT}/gkd-backlight
+  # Lowest clocks while the screen is off, sleep when idle on low battery (see bin/gkd-idle).
+  ln -sf "${BIN}/gkd-idle" /var/run/emulationstation/scripts/${EVENT}/gkd-idle
+done
+
+# Left stick as D-pad for consoles without an analog stick (see bin/gkd-stickdpad).
+for EVENT in game-start game-end
+do
+  mkdir -p /var/run/emulationstation/scripts/${EVENT}
+  ln -sf "${BIN}/gkd-stickdpad" /var/run/emulationstation/scripts/${EVENT}/gkd-stickdpad
+  # TATE mode (F1 + L1 + R1 in arcade games, bin/gkd-tate) is always off when a game starts / ends.
+  ln -sf "${BIN}/gkd-tate" /var/run/emulationstation/scripts/${EVENT}/gkd-tate
+done
+# Stick centres taken again when a game starts, dead zone setting (bin/gkd-stickcal).
+ln -sf "${BIN}/gkd-stickcal" /var/run/emulationstation/scripts/game-start/gkd-stickcal
+sh "${BIN}/gkd-stickcal" boot
+
+# input_sense function key B: F1 instead of Start (its default action, RGB LED control, does
+# nothing here). F1 + volume up/down = speaker auto/off; F2 + F1 + volume = Wi-Fi on/off.
+# Only input_sense reads key.function.b; DEVICE_FUNC_KEYB_MODIFIER (mednafen) stays Start.
+. /etc/profile
+CHANGED=false
+while read -r KEY VALUE
+do
+  if [ "$(get_setting "${KEY}")" != "${VALUE}" ]
+  then
+    set_setting "${KEY}" "${VALUE}"
+    CHANGED=true
+  fi
+done <<EOT
+key.function.b BTN_TRIGGER_HAPPY1
+key.function.b.up systemctl kill -s USR1 gkd-speaker
+key.function.b.down systemctl kill -s USR2 gkd-speaker
+EOT
+${CHANGED} && systemctl restart input
+
+# Memory: 1 GB fills up fast (MAME on big sets, a JVM) and then the system thrashes and freezes.
+# Compressed swap in RAM once (ROCKNIX memory manager, used from the next boot on; the user can
+# change it in /storage/.config/swap.conf) and a guard that kills the emulator before RAM runs out.
+if [ "$(get_setting gkd.defaults.zram)" != "1" ]; then
+  [ -f /storage/.config/swap.conf ] || /usr/bin/rocknix-memory-manager --zram-size Auto >/dev/null 2>&1
+  set_setting gkd.defaults.zram 1
+fi
+# zstd packs zram about 2.5-3x (lzo-rle, the distro default, about 1.8x): more usable memory.
+# Once, only when swap.conf does not choose an algorithm itself; used from the next boot on.
+if [ "$(get_setting gkd.defaults.zramalgo)" != "1" ]; then
+  if [ -f /storage/.config/swap.conf ] && ! grep -q '^ZRAM_ALGO=' /storage/.config/swap.conf; then
+    echo 'ZRAM_ALGO="zstd"' >>/storage/.config/swap.conf
+  fi
+  set_setting gkd.defaults.zramalgo 1
+fi
+systemctl is-active -q gkd-memguard ||
+  systemd-run --unit=gkd-memguard -p Restart=always -p RestartSec=2 /bin/sh "${BIN}/gkd-memguard"
+
+# Heat: the kernel's step_wise cooling (bound to the first trip only) lets a 4-core load climb
+# past 90 C into the 95 C hardware shutdown (instant reset, no logs). bin/gkd-thermal caps the CPU
+# frequency when hot (>= 86 C step down, >= 90 C straight to 1104 MHz, <= 80 C step up).
+systemctl is-active -q gkd-thermal ||
+  systemd-run --unit=gkd-thermal -p Restart=always -p RestartSec=2 /bin/sh "${BIN}/gkd-thermal" run
+
+# Runtime drop-ins (in /run, made again at every boot):
+# - sway: a picture instead of black while ES is not on screen (bin/gkd-sway-bg; the sway config is
+#   written by 111-sway-init after the quirks, so it has to run right before sway starts);
+# - EmulationStation: when it (re)starts while a black screensaver had the backlight off (crash,
+#   GKD 掌机管家 refreshing the game list), end that screensaver first or the screen stays dark.
+mkdir -p /run/systemd/system/sway.service.d /run/systemd/system/essway.service.d
+cat >/run/systemd/system/sway.service.d/gkd-background.conf <<EOT
+[Service]
+ExecStartPre=-/bin/sh "${BIN}/gkd-sway-bg"
+EOT
+cat >/run/systemd/system/essway.service.d/gkd-screensaver.conf <<'EOT'
+[Service]
+ExecStartPre=-/bin/sh -c 'for s in /var/run/emulationstation/scripts/screensaver-stop/*; do [ -x "$$s" ] && "$$s"; done; true'
+EOT
+# - EmulationStation stopped by systemd (reboot, update, game list refresh): let it quit and save
+#   its gamelists first (bin/gkd-es-stop), or favourite / play count changes are lost.
+cat >/run/systemd/system/essway.service.d/gkd-save.conf <<EOT
+[Service]
+ExecStop=-/bin/sh "${BIN}/gkd-es-stop"
+TimeoutStopSec=20
+EOT
+# - EmulationStation (re)started, e.g. after a language change in its menu: Tools entries and the
+#   RetroArch menu in that language (bin/gkd-lang-sync).
+cat >/run/systemd/system/essway.service.d/gkd-language.conf <<EOT
+[Service]
+ExecStartPre=-/usr/bin/python3 "${BIN}/gkd-lang-sync"
+EOT
+systemctl daemon-reload

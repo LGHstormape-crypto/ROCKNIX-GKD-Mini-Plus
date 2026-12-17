@@ -1,0 +1,16 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: read gamelists only at startup and scan a system's folder the first
+# time it is opened (emulationstation DeferredFolderScan); folder scans of the FAT game card
+# otherwise take ~20 s of every boot. Only added once, so the user can still turn it off.
+
+F=/storage/.config/emulationstation/es_settings.cfg
+[ -f "${F}" ] || exit 0
+grep -q '"DeferredFolderScan"' "${F}" || \
+  sed -i 's#</config>#\t<bool name="DeferredFolderScan" value="true" />\n</config>#' "${F}"
+
+ESF=/storage/.config/emulationstation/es_features.cfg
+SYS_ESF=/usr/config/emulationstation/es_features.cfg
+if [ -f "${ESF}" ] && [ ! -L "${ESF}" ] && grep -q '<emulator name="pocketmz"' "${SYS_ESF}" 2>/dev/null; then
+  ln -sf "${SYS_ESF}" "${ESF}"
+fi

@@ -1,0 +1,17 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: ExecStop of essway.service (runtime drop-in, 090-services).
+# EmulationStation writes changed gamelists (favourites, play counts, hidden games) only when it
+# quits itself; systemd's SIGTERM ends it at once and the changes are lost. Its recovery files do
+# not bring back a value set back to its default (an unfavourited game is a favourite again after
+# a reboot). So ES is asked to quit through its local API first (http /quit = quit ES only; NOT
+# /restart, which reboots the system) and given up to 10 s to save before systemd kills it.
+pidof emulationstation >/dev/null || exit 0
+curl -s -m 2 http://127.0.0.1:1234/quit >/dev/null 2>&1 || exit 0
+i=0
+while [ ${i} -lt 50 ]; do
+  pidof emulationstation >/dev/null || exit 0
+  sleep 0.2
+  i=$((i + 1))
+done
+exit 0

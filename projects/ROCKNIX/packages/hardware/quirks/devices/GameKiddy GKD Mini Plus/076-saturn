@@ -1,0 +1,14 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: Saturn runs much smoother on the YabaSanshiro standalone than on the
+# RetroArch core, so make it the default once (gkd.defaults.saturn). A choice made in ES is kept.
+# runemu.sh does not wrap yabasanshiro in MangoHud (its preload crashes the standalone).
+
+. /etc/profile.d/001-functions
+
+[ "$(get_setting gkd.defaults.saturn)" = "1" ] && exit 0
+if [ -z "$(get_setting saturn.emulator)" ]; then
+  set_setting saturn.emulator yabasanshiro
+  set_setting saturn.core yabasanshiro-sa
+fi
+set_setting gkd.defaults.saturn 1

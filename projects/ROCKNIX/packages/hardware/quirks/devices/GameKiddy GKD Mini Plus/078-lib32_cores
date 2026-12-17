@@ -1,0 +1,20 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: runemu.sh loads every core from /tmp/cores (/usr/lib/libretro
+# overlaid with /storage/cores). The 32-bit gpsp and desmume are also in /usr/lib/libretro, but
+# pcsx_rearmed32 (the PS1 default) is only in /usr/lib32/libretro, so "PS1 auto" failed with
+# "--libretro ... is not a file". Link each 32-bit core missing from /usr/lib/libretro into
+# /storage/cores; a file or link already there is left alone.
+
+# Through the mounted overlay when it is up (a file added to its upper dir behind its back may
+# not show), else straight into /storage/cores.
+DIR=/storage/cores
+grep -q " /tmp/cores " /proc/mounts && DIR=/tmp/cores
+mkdir -p "${DIR}"
+for SO in /usr/lib32/libretro/*_libretro.so
+do
+  [ -e "${SO}" ] || continue
+  NAME="$(basename "${SO}")"
+  LINK="${DIR}/${NAME}"
+  [ -e "/usr/lib/libretro/${NAME}" ] || [ -e "${LINK}" ] || [ -L "${LINK}" ] || ln -s "${SO}" "${LINK}"
+done

@@ -1,0 +1,149 @@
+From: GKD Mini Plus port
+Subject: [PATCH] rocknix-joypad: TATE mode for vertical shooters (sysfs tate)
+
+/sys/devices/platform/<joypad>/tate: when 1, the controls turn for a screen rotated 90 degrees
+anticlockwise (handheld held turned clockwise): D-pad and left stick left = up, up = right,
+right = down, down = left, and the side buttons L3 / R3 press A / B (L3 / R3 while F2 is held,
+so F2 + L3 / R3 still save / load a state).
+
+--- a/rocknix-joypad.c
++++ b/rocknix-joypad.c
+@@ -60,6 +60,8 @@
+ 	int linux_code;
+ 	/* prev button value */
+ 	bool old_value;
++	/* value read in this poll, before the TATE remap (sysfs tate) */
++	bool raw_value;
+ };
+ 
+ struct joypad {
+@@ -109,6 +111,9 @@
+ 	bool stick_armed;
+ 	/* STICK_DIR_* the stick is currently pressing */
+ 	unsigned int stick_dirs;
++
++	/* TATE (vertical shooter) mode, sysfs tate: controls turned for a sideways screen */
++	bool tate;
+ };
+ 
+ #define STICK_DIR_UP	BIT(0)
+@@ -325,8 +330,42 @@
+ }
+ static DEVICE_ATTR_RW(stick_dpad);
+ 
++/*
++ * /sys/devices/platform/<joypad>/tate [rw]
++ * 1: TATE mode for vertical shooters on a screen turned 90 degrees anticlockwise
++ * (the handheld is held turned clockwise, its left edge up). The D-pad and the
++ * left stick turn with it (left = up, up = right, right = down, down = left),
++ * and the side buttons L3 / R3 press A / B instead (L3 / R3 while F2 is held).
++ */
++static ssize_t tate_show(struct device *dev,
++			 struct device_attribute *attr, char *buf)
++{
++	struct joypad *joypad = dev_get_drvdata(dev);
++
++	return sysfs_emit(buf, "%d\n", joypad->tate ? 1 : 0);
++}
++
++static ssize_t tate_store(struct device *dev,
++			  struct device_attribute *attr,
++			  const char *buf, size_t count)
++{
++	struct joypad *joypad = dev_get_drvdata(dev);
++	bool enable;
++
++	if (kstrtobool(buf, &enable))
++		return -EINVAL;
++
++	mutex_lock(&joypad->lock);
++	joypad->tate = enable;
++	mutex_unlock(&joypad->lock);
++
++	return count;
++}
++static DEVICE_ATTR_RW(tate);
++
+ static struct attribute *joypad_attrs[] = {
+ 	&dev_attr_stick_dpad.attr,
++	&dev_attr_tate.attr,
+ 	NULL,
+ };
+ 
+@@ -334,15 +373,58 @@
+ 	.attrs = joypad_attrs,
+ };
+ 
++static bool joypad_raw_key(struct joypad *joypad, int code)
++{
++	int nbtn;
++
++	for (nbtn = 0; nbtn < joypad->bt_gpio_count; nbtn++)
++		if (joypad->gpios[nbtn].report_type == EV_KEY &&
++		    joypad->gpios[nbtn].linux_code == code)
++			return joypad->gpios[nbtn].raw_value;
++	return false;
++}
++
++/*
++ * TATE mode: the key a button reports takes its value from the button now in that place.
++ * While F2 (BTN_MODE, the RetroArch hotkey button) is held, L3 / R3 stay L3 / R3, so
++ * F2 + L3 / R3 still save / load a state.
++ */
++static int joypad_tate_key(struct joypad *joypad, struct bt_gpio *gpio)
++{
++	bool hotkey = joypad_raw_key(joypad, BTN_MODE);
++
++	switch (gpio->linux_code) {
++	case BTN_DPAD_UP:	return joypad_raw_key(joypad, BTN_DPAD_LEFT);
++	case BTN_DPAD_RIGHT:	return joypad_raw_key(joypad, BTN_DPAD_UP);
++	case BTN_DPAD_DOWN:	return joypad_raw_key(joypad, BTN_DPAD_RIGHT);
++	case BTN_DPAD_LEFT:	return joypad_raw_key(joypad, BTN_DPAD_DOWN);
++	case BTN_EAST:
++		return gpio->raw_value || (!hotkey && joypad_raw_key(joypad, BTN_THUMBL));
++	case BTN_SOUTH:
++		return gpio->raw_value || (!hotkey && joypad_raw_key(joypad, BTN_THUMBR));
++	case BTN_THUMBL:
++	case BTN_THUMBR:
++		return hotkey && gpio->raw_value;
++	}
++	return gpio->raw_value;
++}
++
+ static void joypad_gpio_check(struct input_polled_dev *poll_dev)
+ {
+ 	struct joypad *joypad = poll_dev->private;
++	bool tate = READ_ONCE(joypad->tate);
+ 	int nbtn, value;
+ 
++	for (nbtn = 0; nbtn < joypad->bt_gpio_count; nbtn++)
++		joypad->gpios[nbtn].raw_value =
++			gpiod_get_value_cansleep(joypad->gpios[nbtn].desc);
++
+ 	for (nbtn = 0; nbtn < joypad->bt_gpio_count; nbtn++) {
+ 		struct bt_gpio *gpio = &joypad->gpios[nbtn];
+ 
+-		value = gpiod_get_value_cansleep(gpio->desc);
++		value = gpio->raw_value;
++		if (tate && gpio->report_type == EV_KEY)
++			value = joypad_tate_key(joypad, gpio);
+ 		if (gpio->report_type == EV_KEY)
+ 			value |= stick_dpad_pressed(joypad, gpio->linux_code);
+ 		if (value != gpio->old_value) {
+@@ -417,6 +499,16 @@
+ 		adcy->value = adcy->value > adcy->max ? adcy->max : adcy->value;
+ 		adcy->value = adcy->value < adcy->min ? adcy->min : adcy->value;
+ 
++		if (adcx->report_type == ABS_X && adcy->report_type == ABS_Y &&
++		    READ_ONCE(joypad->tate)) {
++			/* TATE mode: the left stick turns like the D-pad (left = up, up = right) */
++			int x = adcx->invert ? -adcx->value : adcx->value;
++			int y = adcy->invert ? -adcy->value : adcy->value;
++
++			adcx->value = adcx->invert ? y : -y;
++			adcy->value = adcy->invert ? -x : x;
++		}
++
+ 		input_report_abs(poll_dev->input,
+ 			adcx->report_type,
+ 			adcx->invert ? adcx->value * (-1) : adcx->value);

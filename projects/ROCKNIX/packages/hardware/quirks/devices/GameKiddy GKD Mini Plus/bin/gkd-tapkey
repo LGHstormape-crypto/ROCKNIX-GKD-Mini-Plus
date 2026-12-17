@@ -1,0 +1,35 @@
+#!/usr/bin/python3
+# GKD Mini Plus: tap KEY_F24 once on a short-lived uinput keyboard (see sleep.d/post/gkd-wake-screen).
+import fcntl
+import os
+import struct
+import time
+
+UI_SET_EVBIT = 0x40045564
+UI_SET_KEYBIT = 0x40045565
+UI_DEV_CREATE = 0x5501
+UI_DEV_DESTROY = 0x5502
+EV_SYN, EV_KEY = 0x00, 0x01
+KEY_F24 = 194
+
+fd = os.open('/dev/uinput', os.O_WRONLY | os.O_NONBLOCK)
+fcntl.ioctl(fd, UI_SET_EVBIT, EV_KEY)
+fcntl.ioctl(fd, UI_SET_KEYBIT, KEY_F24)
+# struct uinput_user_dev: name[80], input_id (4 x u16), ff_effects_max, 4 x absinfo[64]
+os.write(fd, struct.pack('80sHHHHi', b'gkd-tapkey', 3, 1, 1, 1, 0) + b'\0' * (4 * 64 * 4))
+fcntl.ioctl(fd, UI_DEV_CREATE)
+time.sleep(1.0)  # the compositor has to pick the new keyboard up first
+
+
+def event(etype, code, value):
+    os.write(fd, struct.pack('llHHi', 0, 0, etype, code, value))
+
+
+event(EV_KEY, KEY_F24, 1)
+event(EV_SYN, 0, 0)
+time.sleep(0.05)
+event(EV_KEY, KEY_F24, 0)
+event(EV_SYN, 0, 0)
+time.sleep(0.3)
+fcntl.ioctl(fd, UI_DEV_DESTROY)
+os.close(fd)

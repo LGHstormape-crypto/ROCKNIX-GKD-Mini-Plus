@@ -30,6 +30,8 @@ PKG_CMAKE_OPTS_TARGET+=" -DUSE_OPENMP=ON"
 
 post_unpack() {
   sed -i 's/\-O[23]/-Ofast/' ${PKG_BUILD}/CMakeLists.txt
+  # Upstream zh_CN.po has no translations yet (patch 005 lists it in the UI languages).
+  cp -f ${PKG_DIR}/i18n/zh_CN.po ${PKG_BUILD}/resources/i18n/zh_CN.po
 }
 
 pre_configure_target() {

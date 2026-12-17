@@ -1,0 +1,880 @@
+From: GKD Mini Plus port
+Subject: [PATCH] UI texts in Chinese and Japanese
+
+Add i18n.h/i18n.cpp with tr()/trf() and translate all UI strings to
+Simplified Chinese and Japanese. Language is picked from COMMANDER_LANG,
+LANGUAGE, LC_ALL, LANG ("zh*" / "ja*"); anything else stays English.
+---
+diff -ruN a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt	2026-11-18 03:15:40.857007999 +0900
++++ b/CMakeLists.txt	2026-11-18 03:16:02.034909505 +0900
+@@ -36,6 +36,7 @@
+ set(DinguxCommander_SRCS
+   axis_direction.cpp
+   commander.cpp
++  i18n.cpp
+   config.cpp
+   controller_buttons.cpp
+   dialog.cpp
+diff -ruN a/commander.cpp b/commander.cpp
+--- a/commander.cpp	2026-11-18 03:15:40.856008004 +0900
++++ b/commander.cpp	2026-11-18 03:16:51.284680454 +0900
+@@ -1,4 +1,5 @@
+ #include "commander.h"
++#include "i18n.h"
+ 
+ #include <cstdio>
+ #include <functional>
+@@ -297,7 +298,7 @@
+     {
+         bool l_loop(false);
+         std::ostringstream l_stream;
+-        l_stream << l_list.size() << " selected:";
++        l_stream << trf("%d selected:", static_cast<int>(l_list.size()));
+         // File operation dialog
+         CDialog l_dialog { l_stream.str(), {}, [this, &l_dialog]() {
+                               return Y_LIST_PHYS
+@@ -305,19 +306,19 @@
+                                   * l_dialog.line_height();
+                           } };
+ 
+-        l_dialog.addOption(m_panelSource == &m_panelLeft ? "Copy >" : "< Copy");
++        l_dialog.addOption(tr(m_panelSource == &m_panelLeft ? "Copy >" : "< Copy"));
+         handlers.push_back([&]() {
+             File_utils::copyFile(l_list, m_panelTarget->getCurrentPath());
+             return true;
+         });
+ 
+-        l_dialog.addOption(m_panelSource == &m_panelLeft ? "Move >" : "< Move");
++        l_dialog.addOption(tr(m_panelSource == &m_panelLeft ? "Move >" : "< Move"));
+         handlers.push_back([&]() {
+             File_utils::moveFile(l_list, m_panelTarget->getCurrentPath());
+             return true;
+         });
+ 
+-        l_dialog.addOption(m_panelSource == &m_panelLeft ? "Symlink >" : "< Symlink");
++        l_dialog.addOption(tr(m_panelSource == &m_panelLeft ? "Symlink >" : "< Symlink"));
+         handlers.push_back([&]() {
+             File_utils::symlinkFile(l_list, m_panelTarget->getCurrentPath());
+             return true;
+@@ -325,7 +326,7 @@
+ 
+         if (l_list.size() == 1) {
+             // The rename option appears only if one item is selected
+-            l_dialog.addOption("Rename");
++            l_dialog.addOption(tr("Rename"));
+             handlers.push_back([&]() {
+                 CKeyboard l_keyboard(m_panelSource->getHighlightedItem());
+                 if (l_keyboard.execute() == 1 && !l_keyboard.getInputText().empty() && l_keyboard.getInputText() != m_panelSource->getHighlightedItem())
+@@ -336,21 +337,21 @@
+                 return false;
+             });
+ 
+-            l_dialog.addOption("Show filename");
++            l_dialog.addOption(tr("Show filename"));
+             handlers.push_back([&]() {
+-                File_utils::showMessage("Full filename:", File_utils::getFileName(m_panelSource->getHighlightedItemFull()));
++                File_utils::showMessage(tr("Full filename:"), File_utils::getFileName(m_panelSource->getHighlightedItemFull()));
+                 return false;
+             });
+         }
+ 
+-        l_dialog.addOption("Delete");
++        l_dialog.addOption(tr("Delete"));
+         handlers.push_back([&]() {
+             File_utils::removeFile(l_list);
+             return true;
+         });
+         const int delete_option = handlers.size();
+ 
+-        l_dialog.addOption("Disk used");
++        l_dialog.addOption(tr("Disk used"));
+         handlers.push_back([&]() {
+             File_utils::diskUsed(l_list);
+             return false;
+@@ -372,8 +373,8 @@
+                             + (l_dialog.getHighlightedIndex() + 1)
+                             * l_dialog.line_height();
+                     } };
+-                l_dialog2.addOption("Yes");
+-                l_dialog2.addOption("No");
++                l_dialog2.addOption(tr("Yes"));
++                l_dialog2.addOption(tr("No"));
+                 l_dialog2.init();
+                 if (l_dialog2.execute() != 1)
+                     l_loop = true;
+@@ -394,19 +395,19 @@
+     int l_dialogRetVal(0);
+     // Selection dialog
+     {
+-        CDialog l_dialog { "System:", {}, [this, &l_dialog]() {
++        CDialog l_dialog { tr("System:"), {}, [this, &l_dialog]() {
+                               return Y_LIST_PHYS
+                                   + m_panelSource->getHighlightedIndexRelative()
+                                   * l_dialog.line_height();
+                           } };
+-        l_dialog.addOption("Select all");
+-        l_dialog.addOption("Select none");
+-        l_dialog.addOption("New directory");
+-        l_dialog.addOption("New file");
+-        l_dialog.addOption("Refresh panel");
+-        l_dialog.addOption("Disk info");
+-        l_dialog.addOption("Show path");
+-        l_dialog.addOption("Quit");
++        l_dialog.addOption(tr("Select all"));
++        l_dialog.addOption(tr("Select none"));
++        l_dialog.addOption(tr("New directory"));
++        l_dialog.addOption(tr("New file"));
++        l_dialog.addOption(tr("Refresh panel"));
++        l_dialog.addOption(tr("Disk info"));
++        l_dialog.addOption(tr("Show path"));
++        l_dialog.addOption(tr("Quit"));
+         l_dialog.init();
+         l_dialogRetVal = l_dialog.execute();
+     }
+@@ -455,7 +456,7 @@
+             break;
+         case 7:
+             // Show path
+-            File_utils::showMessage("Current directory:", m_panelSource->getCurrentPath());
++            File_utils::showMessage(tr("Current directory:"), m_panelSource->getCurrentPath());
+             break;
+         case 8:
+             // Quit
+@@ -504,9 +505,9 @@
+             dlg.addOption(text);
+             options.push_back(value);
+         };
+-        add_option("View", OpenFileResult::VIEW);
++        add_option(tr("View"), OpenFileResult::VIEW);
+         if (hasExternalOpener())
+-            add_option("Open", OpenFileResult::OPEN_EXTERNAL);
++            add_option(tr("Open"), OpenFileResult::OPEN_EXTERNAL);
+         dlg.init();
+         return options[dlg.execute()];
+     }
+@@ -518,10 +519,10 @@
+         dlg.addOption(text);
+         options.push_back(value);
+     };
+-    add_option("View", OpenFileResult::VIEW);
++    add_option(tr("View"), OpenFileResult::VIEW);
+     if (hasExternalOpener())
+-        add_option("Open", OpenFileResult::OPEN_EXTERNAL);
+-    add_option("Execute", OpenFileResult::EXECUTE);
++        add_option(tr("Open"), OpenFileResult::OPEN_EXTERNAL);
++    add_option(tr("Execute"), OpenFileResult::EXECUTE);
+     dlg.init();
+     return options[dlg.execute()];
+ }
+@@ -534,7 +535,7 @@
+     constexpr std::size_t kMaxFileSize = 16777216; // = 16 MB
+     const auto file_size = File_utils::getFileSize(path);
+     if (file_size > kMaxFileSize) {
+-        ErrorDialog(path, "Error:", "File too large (>16 MiB)");
++        ErrorDialog(path, tr("Error:"), tr("File too large (>16 MiB)"));
+         return;
+     }
+     ImageViewer image_viewer(m_panelSource);
+diff -ruN a/error_dialog.h b/error_dialog.h
+--- a/error_dialog.h	2026-11-18 03:15:40.856008004 +0900
++++ b/error_dialog.h	2026-11-18 03:16:51.287327405 +0900
+@@ -2,6 +2,7 @@
+ #define _COMMANDER_ERROR_DIALOG_
+ 
+ #include <string>
++#include "i18n.h"
+ #include <vector>
+ 
+ #include "palette.h"
+@@ -27,12 +28,12 @@
+     };
+     if (!is_last)
+     {
+-        add_option("Continue", ErrorDialogResult::CONTINUE);
+-        add_option("Abort", ErrorDialogResult::ABORT);
++        add_option(tr("Continue"), ErrorDialogResult::CONTINUE);
++        add_option(tr("Abort"), ErrorDialogResult::ABORT);
+     }
+     else
+     {
+-        add_option("OK", ErrorDialogResult::ABORT);
++        add_option(tr("OK"), ErrorDialogResult::ABORT);
+     }
+     dlg.init();
+     return options[dlg.execute()];
+diff -ruN a/file_info.h b/file_info.h
+--- a/file_info.h	2026-11-18 03:15:40.856008004 +0900
++++ b/file_info.h	2026-11-18 03:16:51.287232842 +0900
+@@ -2,6 +2,7 @@
+ #define _COMMANDER_FILE_INFO_
+ 
+ #include <cerrno>
++#include "i18n.h"
+ #include <cstring>
+ #include <string>
+ 
+@@ -56,7 +57,7 @@
+     FileInfo result;
+     if (::lstat(path.c_str(), &result.st_) == -1)
+     {
+-        ErrorDialog("lstat failed", std::strerror(errno));
++        ErrorDialog(tr("lstat failed"), std::strerror(errno));
+         return result;
+     }
+     result.symlink_ = S_ISLNK(result.st_.st_mode);
+diff -ruN a/fileutils.cpp b/fileutils.cpp
+--- a/fileutils.cpp	2026-11-18 03:15:40.856008004 +0900
++++ b/fileutils.cpp	2026-11-18 03:17:39.165834492 +0900
+@@ -1,4 +1,5 @@
+ #include "fileutils.h"
++#include "i18n.h"
+ 
+ #include <array>
+ #include <cerrno>
+@@ -40,12 +41,6 @@
+     if (*c >= 'A' && *c <= 'Z') *c -= ('Z' - 'z');
+ }
+ 
+-char AsciiToLower(char c)
+-{
+-    AsciiToLower(&c);
+-    return c;
+-}
+-
+ void AsciiToLower(std::string *s)
+ {
+     for (char &c : *s) AsciiToLower(&c);
+@@ -210,8 +205,8 @@
+ OverwriteDialogResult OverwriteDialog(
+     const std::string &dest_filename, bool is_last)
+ {
+-    CDialog dlg{"File already exists:"};
+-    dlg.addLabel("Overwrite " + dest_filename + "?");
++    CDialog dlg{tr("File already exists:")};
++    dlg.addLabel(trf("Overwrite %s?", dest_filename.c_str()));
+     std::vector<OverwriteDialogResult> options {
+         OverwriteDialogResult::CANCEL
+     };
+@@ -219,10 +214,10 @@
+         dlg.addOption(text);
+         options.push_back(value);
+     };
+-    add_option("Yes", OverwriteDialogResult::YES);
+-    if (!is_last) add_option("Yes to all", OverwriteDialogResult::YES_TO_ALL);
+-    add_option("No", OverwriteDialogResult::NO);
+-    if (!is_last) add_option("Cancel", OverwriteDialogResult::CANCEL);
++    add_option(tr("Yes"), OverwriteDialogResult::YES);
++    if (!is_last) add_option(tr("Yes to all"), OverwriteDialogResult::YES_TO_ALL);
++    add_option(tr("No"), OverwriteDialogResult::NO);
++    if (!is_last) add_option(tr("Cancel"), OverwriteDialogResult::CANCEL);
+     dlg.init();
+     auto res = options[dlg.execute()];
+     SDL_utils::renderAll();
+@@ -243,7 +238,8 @@
+ }
+ 
+ void ActionToDir(const std::vector<std::string> &inputs,
+-    const std::string &dest_dir, const char *description, ActionFn action_fn,
++    const std::string &dest_dir, const char *description_fmt,
++    const char *error_fmt, ActionFn action_fn,
+     ProgressFn progress_fn = &DefaultProgressFn)
+ {
+     bool confirm_overwrite = true;
+@@ -251,9 +247,8 @@
+     std::size_t i = 0;
+     for (const std::string &input : inputs)
+     {
+-        action_desc = description;
+-        action_desc += ' ';
+-        action_desc.append(File_utils::getFileName(input));
++        action_desc = trf(description_fmt,
++            File_utils::getFileName(input).c_str());
+         const bool is_last = (i == input.size() - 1);
+         progress_fn(action_desc, i++, inputs.size());
+         JoinPath(dest_dir, File_utils::getFileName(input), dest_filename);
+@@ -272,9 +267,8 @@
+         const auto action_result = action_fn(input, dest_filename);
+         if (!action_result.ok())
+         {
+-            std::string title = "Error ";
+-            title += AsciiToLower(action_desc[0]);
+-            title.append(action_desc.data() + 1, action_desc.size() - 1);
++            const std::string title
++                = trf(error_fmt, File_utils::getFileName(input).c_str());
+             switch (ErrorDialog(title, action_result.message(), is_last))
+             {
+                 case ErrorDialogResult::CONTINUE: continue;
+@@ -305,7 +299,7 @@
+ void File_utils::copyFile(
+     const std::vector<std::string> &srcs, const std::string &dest_dir)
+ {
+-    ActionToDir(srcs, dest_dir, "Copying",
++    ActionToDir(srcs, dest_dir, "Copying %s", "Error copying %s",
+         [&](const std::string &src, const std::string & /*dest*/) {
+             return Run("cp", "-f", "-r", src, dest_dir);
+         });
+@@ -315,7 +309,7 @@
+ void File_utils::moveFile(
+     const std::vector<std::string> &srcs, const std::string &dest_dir)
+ {
+-    ActionToDir(srcs, dest_dir, "Moving",
++    ActionToDir(srcs, dest_dir, "Moving %s", "Error moving %s",
+         [&](const std::string &src, const std::string &dest) {
+             return Run("mv", "-f", src, dest_dir);
+         });
+@@ -325,7 +319,8 @@
+ void File_utils::symlinkFile(
+     const std::vector<std::string> &srcs, const std::string &dest_dir)
+ {
+-    ActionToDir(srcs, dest_dir, "Creating symlink",
++    ActionToDir(srcs, dest_dir, "Creating symlink %s",
++        "Error creating symlink %s",
+         [&](const std::string &src, const std::string &dest) {
+             return Run("ln", "-sf", src, dest_dir);
+         });
+@@ -343,8 +338,8 @@
+         if (result.ok()) result = Run("sync", p_file2);
+         if (!result.ok())
+         {
+-            ErrorDialog("Error renaming " + getFileName(p_file1) + " to "
+-                    + getFileName(p_file2),
++            ErrorDialog(trf("Error renaming %s to %s", getFileName(p_file1).c_str(),
++                           getFileName(p_file2).c_str()),
+                 result.message());
+         }
+     }
+@@ -357,7 +352,7 @@
+         auto result = Run("rm", "-rf", path);
+         if (!result.ok())
+         {
+-            switch (ErrorDialog("Error removing " + path, result.message(),
++            switch (ErrorDialog(trf("Error removing %s", path.c_str()), result.message(),
+                 /*is_last=*/&path == &p_files.back()))
+             {
+                 case ErrorDialogResult::CONTINUE: continue;
+@@ -371,14 +366,14 @@
+ {
+     auto result = Run("mkdir", "-p", p_file);
+     if (result.ok()) result = Run("sync", p_file);
+-    if (!result.ok()) ErrorDialog("Error creating " + p_file, result.message());
++    if (!result.ok()) ErrorDialog(trf("Error creating %s", p_file.c_str()), result.message());
+ }
+ 
+ void File_utils::createFile(const std::string &p_file)
+ {
+     std::ofstream out(p_file);
+     if (!out) {
+-        ErrorDialog("Error creating " + p_file, std::strerror(errno));
++        ErrorDialog(trf("Error creating %s", p_file.c_str()), std::strerror(errno));
+         return;
+     }
+     out.close();
+@@ -387,11 +382,11 @@
+ 
+ void File_utils::openWithExternal(const std::string &path)
+ {
+-    CDialog dlg {"Open with default application?"};
+-    dlg.addLabel("File: " + getFileName(path));
+-    dlg.addLabel("Note: App may not be gamepad-controllable");
+-    dlg.addOption("Open");
+-    dlg.addOption("Cancel");
++    CDialog dlg {tr("Open with default application?")};
++    dlg.addLabel(trf("File: %s", getFileName(path).c_str()));
++    dlg.addLabel(tr("Note: App may not be gamepad-controllable"));
++    dlg.addOption(tr("Open"));
++    dlg.addOption(tr("Cancel"));
+     dlg.init();
+ 
+     if (dlg.execute() != 1) return;
+@@ -480,14 +475,14 @@
+ {
+     struct ::stat l_stat;
+     if (::stat(p_file.c_str(), &l_stat) == -1)
+-        ErrorDialog("Error getting file size", std::strerror(errno));
++        ErrorDialog(tr("Error getting file size"), std::strerror(errno));
+     return l_stat.st_size;
+ }
+ 
+ void File_utils::diskInfo(const std::string &path)
+ {
+     if (path.empty()) {
+-        ErrorDialog("Error getting disk info", "Invalid path");
++        ErrorDialog(tr("Error getting disk info"), tr("Invalid path"));
+         return;
+     }
+ 
+@@ -500,7 +495,7 @@
+         FILE *l_pipe = popen(df_command.c_str(), "r");
+         if (l_pipe == NULL)
+         {
+-            ErrorDialog("Error getting disk info", std::strerror(errno));
++            ErrorDialog(tr("Error getting disk info"), std::strerror(errno));
+             return;
+         }
+         while (
+@@ -522,11 +517,11 @@
+             std::back_inserter<std::vector<std::string>>(l_tokens));
+         if (l_tokens.size() >= 4) {
+             // Display dialog
+-            CDialog l_dialog{"Disk information:"};
+-            l_dialog.addLabel("Size: " + l_tokens[1]);
+-            l_dialog.addLabel("Used: " + l_tokens[2] + " (" + l_tokens[4] + ")");
+-            l_dialog.addLabel("Available: " + l_tokens[3]);
+-            l_dialog.addOption("OK");
++            CDialog l_dialog{tr("Disk information:")};
++            l_dialog.addLabel(trf("Size: %s", l_tokens[1].c_str()));
++            l_dialog.addLabel(trf("Used: %s (%s)", l_tokens[2].c_str(), l_tokens[4].c_str()));
++            l_dialog.addLabel(trf("Available: %s", l_tokens[3].c_str()));
++            l_dialog.addOption(tr("OK"));
+             l_dialog.init();
+             l_dialog.execute();
+         } else {
+@@ -555,7 +550,7 @@
+         FILE *l_pipe = popen(l_command.c_str(), "r");
+         if (l_pipe == NULL)
+         {
+-            ErrorDialog("Error getting file size", std::strerror(errno));
++            ErrorDialog(tr("Error getting file size"), std::strerror(errno));
+             return;
+         }
+         while (fgets(l_buffer, sizeof(l_buffer), l_pipe) != NULL) { }
+@@ -580,16 +575,15 @@
+     }
+     // Dialog
+     std::ostringstream l_stream;
+-    CDialog l_dialog{"Disk used:"};
+-    l_stream << p_files.size() << " items selected";
+-    l_dialog.addLabel(l_stream.str());
++    CDialog l_dialog{tr("Disk used:")};
++    l_dialog.addLabel(trf("%d items selected", static_cast<int>(p_files.size())));
+     l_stream.str("");
+     l_stream << l_total_size;
+     std::string l_size_str = l_stream.str();
+     formatSize(l_size_str);
+-    l_dialog.addLabel("Size: " + l_size_str);
+-    l_dialog.addLabel("Disk used: " + l_disk_used);
+-    l_dialog.addOption("OK");
++    l_dialog.addLabel(trf("Size: %s", l_size_str.c_str()));
++    l_dialog.addLabel(trf("Disk used: %s", l_disk_used.c_str()));
++    l_dialog.addOption(tr("OK"));
+     l_dialog.init();
+     l_dialog.execute();
+ }
+@@ -613,7 +607,7 @@
+     for (const auto &line : lines) {
+         dialog.addLabel(line);
+     }
+-    dialog.addOption("OK");
++    dialog.addOption(tr("OK"));
+     dialog.init();
+     dialog.execute();
+ }
+diff -ruN a/i18n.cpp b/i18n.cpp
+--- a/i18n.cpp	1970-01-01 09:00:00.000000000 +0900
++++ b/i18n.cpp	2026-11-18 03:18:08.761842933 +0900
+@@ -0,0 +1,225 @@
++#include "i18n.h"
++
++#include <cstdarg>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <unordered_map>
++#include <vector>
++
++namespace {
++
++struct Entry {
++    const char *en;
++    const char *tr;
++};
++
++const Entry kZh[] = {
++    { "%d selected:", "已选择 %d 项:" },
++    { "Copy >", "复制 >" },
++    { "< Copy", "< 复制" },
++    { "Move >", "移动 >" },
++    { "< Move", "< 移动" },
++    { "Symlink >", "链接 >" },
++    { "< Symlink", "< 链接" },
++    { "Rename", "重命名" },
++    { "Show filename", "显示文件名" },
++    { "Full filename:", "完整文件名:" },
++    { "Delete", "删除" },
++    { "Disk used", "占用空间" },
++    { "Yes", "是" },
++    { "No", "否" },
++    { "OK", "确定" },
++    { "Cancel", "取消" },
++    { "System:", "系统:" },
++    { "Select all", "全选" },
++    { "Select none", "取消选择" },
++    { "New directory", "新建文件夹" },
++    { "New file", "新建文件" },
++    { "Refresh panel", "刷新面板" },
++    { "Disk info", "磁盘信息" },
++    { "Show path", "显示路径" },
++    { "Quit", "退出" },
++    { "Current directory:", "当前目录:" },
++    { "View", "查看" },
++    { "Open", "打开" },
++    { "Execute", "执行" },
++    { "Error:", "错误:" },
++    { "File too large (>16 MiB)", "文件过大 (>16 MiB)" },
++    { "File already exists:", "文件已存在:" },
++    { "Overwrite %s?", "覆盖 %s?" },
++    { "Yes to all", "全部是" },
++    { "Copying %s", "正在复制 %s" },
++    { "Moving %s", "正在移动 %s" },
++    { "Creating symlink %s", "正在创建链接 %s" },
++    { "Error copying %s", "复制 %s 出错" },
++    { "Error moving %s", "移动 %s 出错" },
++    { "Error creating symlink %s", "创建 %s 的链接出错" },
++    { "Error renaming %s to %s", "重命名 %s 为 %s 出错" },
++    { "Error removing %s", "删除 %s 出错" },
++    { "Error creating %s", "创建 %s 出错" },
++    { "Open with default application?", "用默认应用打开?" },
++    { "File: %s", "文件: %s" },
++    { "Note: App may not be gamepad-controllable", "注意: 应用可能不支持手柄" },
++    { "Error getting file size", "获取文件大小出错" },
++    { "Error getting disk info", "获取磁盘信息出错" },
++    { "Invalid path", "路径无效" },
++    { "Unexpected output format", "输出格式异常" },
++    { "Could not find disk info for %s", "找不到 %s 的磁盘信息" },
++    { "Disk information:", "磁盘信息:" },
++    { "Size: %s", "大小: %s" },
++    { "Used: %s (%s)", "已用: %s (%s)" },
++    { "Available: %s", "可用: %s" },
++    { "Disk used:", "占用空间:" },
++    { "%d items selected", "已选择 %d 项" },
++    { "Disk used: %s", "占用空间: %s" },
++    { "Size:", "大小:" },
++    { "Unable to open file", "无法打开文件" },
++    { "Line %d: %s", "第 %d 行: %s" },
++    { "Saved automatically", "自动保存" },
++    { "Edit line", "编辑行" },
++    { "Duplicate line", "复制行" },
++    { "Insert line before", "在上方插入行" },
++    { "Insert line after", "在下方插入行" },
++    { "Remove line", "删除行" },
++    { "Continue", "继续" },
++    { "Abort", "中止" },
++    { "lstat failed", "读取文件信息失败" },
++    { "Exec error", "执行出错" },
++    { "Please wait...", "请稍候..." },
++    { "A-Input B-Cancel START-OK L/R⇧ Y← X␣", "A-输入 B-取消 START-确定 L/R⇧ Y← X␣" },
++};
++
++const Entry kJa[] = {
++    { "%d selected:", "%d 件を選択:" },
++    { "Copy >", "コピー >" },
++    { "< Copy", "< コピー" },
++    { "Move >", "移動 >" },
++    { "< Move", "< 移動" },
++    { "Symlink >", "リンク >" },
++    { "< Symlink", "< リンク" },
++    { "Rename", "名前を変更" },
++    { "Show filename", "ファイル名を表示" },
++    { "Full filename:", "ファイル名:" },
++    { "Delete", "削除" },
++    { "Disk used", "使用容量" },
++    { "Yes", "はい" },
++    { "No", "いいえ" },
++    { "OK", "OK" },
++    { "Cancel", "キャンセル" },
++    { "System:", "システム:" },
++    { "Select all", "すべて選択" },
++    { "Select none", "選択解除" },
++    { "New directory", "新規フォルダ" },
++    { "New file", "新規ファイル" },
++    { "Refresh panel", "パネルを更新" },
++    { "Disk info", "ディスク情報" },
++    { "Show path", "パスを表示" },
++    { "Quit", "終了" },
++    { "Current directory:", "現在のフォルダ:" },
++    { "View", "表示" },
++    { "Open", "開く" },
++    { "Execute", "実行" },
++    { "Error:", "エラー:" },
++    { "File too large (>16 MiB)", "ファイルが大きすぎます (>16 MiB)" },
++    { "File already exists:", "ファイルが既に存在します:" },
++    { "Overwrite %s?", "%s を上書きしますか?" },
++    { "Yes to all", "すべてはい" },
++    { "Copying %s", "%s をコピー中" },
++    { "Moving %s", "%s を移動中" },
++    { "Creating symlink %s", "%s のリンクを作成中" },
++    { "Error copying %s", "%s のコピーでエラー" },
++    { "Error moving %s", "%s の移動でエラー" },
++    { "Error creating symlink %s", "%s のリンク作成でエラー" },
++    { "Error renaming %s to %s", "%s を %s に変更中にエラー" },
++    { "Error removing %s", "%s の削除でエラー" },
++    { "Error creating %s", "%s の作成でエラー" },
++    { "Open with default application?", "既定のアプリで開きますか?" },
++    { "File: %s", "ファイル: %s" },
++    { "Note: App may not be gamepad-controllable", "注意: ゲームパッド非対応の場合あり" },
++    { "Error getting file size", "ファイルサイズ取得エラー" },
++    { "Error getting disk info", "ディスク情報取得エラー" },
++    { "Invalid path", "無効なパス" },
++    { "Unexpected output format", "予期しない出力形式" },
++    { "Could not find disk info for %s", "%s のディスク情報が見つかりません" },
++    { "Disk information:", "ディスク情報:" },
++    { "Size: %s", "サイズ: %s" },
++    { "Used: %s (%s)", "使用: %s (%s)" },
++    { "Available: %s", "空き: %s" },
++    { "Disk used:", "使用容量:" },
++    { "%d items selected", "%d 件を選択" },
++    { "Disk used: %s", "使用容量: %s" },
++    { "Size:", "サイズ:" },
++    { "Unable to open file", "ファイルを開けません" },
++    { "Line %d: %s", "%d 行目: %s" },
++    { "Saved automatically", "自動的に保存されます" },
++    { "Edit line", "行を編集" },
++    { "Duplicate line", "行を複製" },
++    { "Insert line before", "上に行を挿入" },
++    { "Insert line after", "下に行を挿入" },
++    { "Remove line", "行を削除" },
++    { "Continue", "続行" },
++    { "Abort", "中止" },
++    { "lstat failed", "ファイル情報の取得に失敗" },
++    { "Exec error", "実行エラー" },
++    { "Please wait...", "お待ちください..." },
++    { "A-Input B-Cancel START-OK L/R⇧ Y← X␣", "A-入力 B-取消 START-決定 L/R⇧ Y← X␣" },
++};
++
++enum class Lang { EN, ZH, JA };
++
++Lang DetectLang()
++{
++    for (const char *name : { "COMMANDER_LANG", "LANGUAGE", "LC_ALL", "LANG" }) {
++        const char *v = std::getenv(name);
++        if (v == nullptr || *v == '\0') continue;
++        if (std::strncmp(v, "zh", 2) == 0) return Lang::ZH;
++        if (std::strncmp(v, "ja", 2) == 0) return Lang::JA;
++        return Lang::EN;
++    }
++    return Lang::EN;
++}
++
++const std::unordered_map<std::string, const char *> &Table()
++{
++    static const std::unordered_map<std::string, const char *> table = [] {
++        std::unordered_map<std::string, const char *> m;
++        const Lang lang = DetectLang();
++        if (lang == Lang::ZH) {
++            for (const Entry &e : kZh) m.emplace(e.en, e.tr);
++        } else if (lang == Lang::JA) {
++            for (const Entry &e : kJa) m.emplace(e.en, e.tr);
++        }
++        return m;
++    }();
++    return table;
++}
++
++} // namespace
++
++const char *tr(const char *en)
++{
++    const auto &table = Table();
++    if (table.empty()) return en;
++    const auto it = table.find(en);
++    return it == table.end() ? en : it->second;
++}
++
++std::string trf(const char *en, ...)
++{
++    const char *fmt = tr(en);
++    va_list args;
++    va_start(args, en);
++    va_list args2;
++    va_copy(args2, args);
++    const int n = std::vsnprintf(nullptr, 0, fmt, args);
++    va_end(args);
++    std::string result;
++    if (n > 0) {
++        std::vector<char> buf(static_cast<std::size_t>(n) + 1);
++        std::vsnprintf(buf.data(), buf.size(), fmt, args2);
++        result.assign(buf.data(), static_cast<std::size_t>(n));
++    }
++    va_end(args2);
++    return result;
++}
+diff -ruN a/i18n.h b/i18n.h
+--- a/i18n.h	1970-01-01 09:00:00.000000000 +0900
++++ b/i18n.h	2026-11-18 03:15:40.862532230 +0900
+@@ -0,0 +1,11 @@
++#pragma once
++
++#include <string>
++
++// Returns the translation of the English UI string `en` for the current
++// language (COMMANDER_LANG, LANGUAGE, LC_ALL, LANG: "zh*" or "ja*"),
++// or `en` itself if there is none.
++const char *tr(const char *en) __attribute__((format_arg(1)));
++
++// printf-style formatting of tr(en).
++std::string trf(const char *en, ...) __attribute__((format(printf, 1, 2)));
+diff -ruN a/keyboard.cpp b/keyboard.cpp
+--- a/keyboard.cpp	2026-11-18 03:15:40.856008004 +0900
++++ b/keyboard.cpp	2026-11-18 03:16:51.286200080 +0900
+@@ -1,4 +1,5 @@
+ #include "keyboard.h"
++#include "i18n.h"
+ 
+ #include <array>
+ #include <cctype>
+@@ -188,8 +189,8 @@
+             *surface, text_field_rect_.x, text_field_rect_.y);
+ 
+         // OK / Cancel buttons:
+-        renderButton(*surface, cancel_rect_, "Cancel");
+-        renderButton(*surface, ok_rect_, "OK");
++        renderButton(*surface, cancel_rect_, tr("Cancel"));
++        renderButton(*surface, ok_rect_, tr("OK"));
+     }
+ 
+     renderKeys(surfaces_, kb_buttons_rect_.x, kb_buttons_rect_.y,
+@@ -202,16 +203,16 @@
+     cancel_highlighted_.reset(
+         SDL_utils::createSurface(cancel_rect_.w, cancel_rect_.h));
+     renderButtonHighlighted(*cancel_highlighted_,
+-        SDL_Rect { 0, 0, cancel_rect_.w, cancel_rect_.h }, "Cancel");
++        SDL_Rect { 0, 0, cancel_rect_.w, cancel_rect_.h }, tr("Cancel"));
+     ok_highlighted_.reset(SDL_utils::createSurface(ok_rect_.w, ok_rect_.h));
+     renderButtonHighlighted(
+-        *ok_highlighted_, SDL_Rect { 0, 0, ok_rect_.w, ok_rect_.h }, "OK");
++        *ok_highlighted_, SDL_Rect { 0, 0, ok_rect_.w, ok_rect_.h }, tr("OK"));
+ 
+     footer_.reset(
+         SDL_utils::createImage(screen.actual_w, FOOTER_H * screen.ppu_y,
+             toPixel(surfaces_[0]->format, g_palette.panel)));
+     SDL_utils::applyText(screen.w / 2, 1, footer_.get(), m_fonts,
+-        "A-Input B-Cancel START-OK L/R⇧ Y← X␣", g_palette.text_header,
++        tr("A-Input B-Cancel START-OK L/R⇧ Y← X␣"), g_palette.text_header,
+         g_palette.panel, SDL_utils::T_TEXT_ALIGN_CENTER);
+ }
+ 
+diff -ruN a/main.cpp b/main.cpp
+--- a/main.cpp	2026-11-18 03:15:40.856008004 +0900
++++ b/main.cpp	2026-11-18 03:16:51.287105323 +0900
+@@ -1,4 +1,5 @@
+ #include <cstdlib>
++#include "i18n.h"
+ #include <cstring>
+ #include <iostream>
+ #include <unistd.h>
+@@ -117,7 +118,7 @@
+     CCommander l_commander(l_path, r_path);
+ 
+     if (!exec_error.empty())
+-        ErrorDialog("Exec error", exec_error);
++        ErrorDialog(tr("Exec error"), exec_error);
+ 
+     // Main loop
+     l_commander.execute();
+diff -ruN a/panel.cpp b/panel.cpp
+--- a/panel.cpp	2026-11-18 03:15:40.856008004 +0900
++++ b/panel.cpp	2026-11-18 03:16:51.286419486 +0900
+@@ -1,4 +1,5 @@
+ #include <iostream>
++#include "i18n.h"
+ #include <sstream>
+ #include "palette.h"
+ #include "panel.h"
+@@ -190,7 +191,7 @@
+     }
+     SDL_utils::applyPpuScaledText(m_x + static_cast<int>(2 * screen.ppu_x),
+         footer_y() + footer_padding_top(), screen.surface, m_fonts,
+-        "Size:", g_palette.text_header, g_palette.panel);
++        tr("Size:"), g_palette.text_header, g_palette.panel);
+     SDL_utils::applyPpuScaledText(
+         m_x + width() - static_cast<int>(2 * screen.ppu_x),
+         footer_y() + footer_padding_top(), screen.surface, m_fonts, l_footer,
+diff -ruN a/sdlutils.cpp b/sdlutils.cpp
+--- a/sdlutils.cpp	2026-11-18 03:15:40.856008004 +0900
++++ b/sdlutils.cpp	2026-11-18 03:16:51.286714244 +0900
+@@ -1,4 +1,5 @@
+ #include "sdlutils.h"
++#include "i18n.h"
+ 
+ #include <algorithm>
+ #include <iostream>
+@@ -337,7 +338,7 @@
+ void pleaseWait(void)
+ {
+     SDLSurfaceUniquePtr text_surface { renderText(
+-        CResourceManager::instance().getFonts(), "Please wait...",
++        CResourceManager::instance().getFonts(), tr("Please wait..."),
+         g_palette.text_body, g_palette.bg_alternate) };
+     const int border_x = static_cast<int>(DIALOG_BORDER * screen.ppu_x);
+     const int border_y = static_cast<int>(DIALOG_BORDER * screen.ppu_y);
+diff -ruN a/text_viewer.cpp b/text_viewer.cpp
+--- a/text_viewer.cpp	2026-11-18 03:15:40.856008004 +0900
++++ b/text_viewer.cpp	2026-11-18 03:16:51.287625800 +0900
+@@ -1,4 +1,5 @@
+ #include "text_viewer.h"
++#include "i18n.h"
+ 
+ #include <algorithm>
+ #include <cstring>
+@@ -55,7 +56,7 @@
+     std::ifstream input_file(filename_.c_str());
+     if (!input_file.is_open()) {
+         ErrorDialog(
+-            "Unable to open file", filename_ + "\n" + std::strerror(errno));
++            tr("Unable to open file"), filename_ + "\n" + std::strerror(errno));
+         m_retVal = -1;
+         return;
+     }
+@@ -325,12 +326,12 @@
+     std::string title = lines_for_display_[current_line_];
+     const int max_title_width = static_cast<int>(screen.actual_w * 0.7);
+     title = SDL_utils::truncateMiddle(title, max_title_width, fonts_);
+-    title = "Line " + std::to_string(current_line_ + 1) + ": " + title;
++    title = trf("Line %d: %s", static_cast<int>(current_line_ + 1), title.c_str());
+     CDialog dialog { title };
+-    dialog.addLabel("Saved automatically");
++    dialog.addLabel(tr("Saved automatically"));
+     std::vector<std::function<bool()>> handlers;
+ 
+-    dialog.addOption("Edit line");
++    dialog.addOption(tr("Edit line"));
+     handlers.push_back([&]() {
+         CKeyboard keyboard(lines_[current_line_], /*support_tabs=*/true);
+         if (keyboard.execute() == 1
+@@ -343,7 +344,7 @@
+         return true;
+     });
+ 
+-    dialog.addOption("Duplicate line");
++    dialog.addOption(tr("Duplicate line"));
+     handlers.push_back([&]() {
+         lines_.emplace(
+             lines_.begin() + current_line_ + 1, lines_[current_line_]);
+@@ -355,7 +356,7 @@
+         return true;
+     });
+ 
+-    dialog.addOption("Insert line before");
++    dialog.addOption(tr("Insert line before"));
+     handlers.push_back([&]() {
+         lines_.emplace(lines_.begin() + current_line_);
+         lines_for_display_.emplace(lines_for_display_.begin() + current_line_);
+@@ -365,7 +366,7 @@
+         return true;
+     });
+ 
+-    dialog.addOption("Insert line after");
++    dialog.addOption(tr("Insert line after"));
+     handlers.push_back([&]() {
+         lines_.emplace(lines_.begin() + current_line_ + 1);
+         lines_for_display_.emplace(
+@@ -375,7 +376,7 @@
+         return true;
+     });
+ 
+-    dialog.addOption("Remove line");
++    dialog.addOption(tr("Remove line"));
+     handlers.push_back([&]() {
+         lines_.erase(lines_.begin() + current_line_);
+         lines_for_display_.erase(lines_for_display_.begin() + current_line_);

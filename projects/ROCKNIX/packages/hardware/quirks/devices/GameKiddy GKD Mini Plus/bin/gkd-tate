@@ -1,0 +1,56 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: TATE mode (vertical shooters) for arcade games. F1 + L1 + R1 in a game
+# (bin/gkd-help runs "gkd-tate toggle") turns the picture 90 degrees anticlockwise (sway output
+# transform) and the controls with it (rocknix-joypad sysfs tate: D-pad / left stick left = up,
+# L3 / R3 = A / B, but L3 / R3 while F2 is held: F2 + L3 / R3 still save / load); the handheld is
+# then held turned clockwise. Again = back to normal.
+# Only while a game of an arcade platform runs; ends by itself when the emulator exits, before
+# EmulationStation draws again. Also linked as an ES game-start / game-end hook (always off).
+
+ARCADE="arcade mame fbneo cps1 cps2 cps3"
+TATE=/sys/devices/platform/rocknix-joypad/tate
+OUTPUT=DSI-1
+export XDG_RUNTIME_DIR=/var/run/0-runtime-dir
+
+sway() {
+  SWAYSOCK="$(ls ${XDG_RUNTIME_DIR}/sway-ipc.*.sock 2>/dev/null | head -n 1)" \
+    swaymsg "output ${OUTPUT} transform $1" >/dev/null 2>&1
+}
+
+off() {
+  [ -w "${TATE}" ] && echo 0 >"${TATE}"
+  sway 0
+}
+
+case "$1" in
+  toggle) ;;
+  *) off; exit 0 ;;     # ES hook or "off"
+esac
+
+[ -w "${TATE}" ] || exit 0
+if [ "$(cat "${TATE}")" = "1" ]; then
+  off
+  exit 0
+fi
+
+# Which game runs: ES answers 201 without a game, else the game's JSON with its path.
+GAME="$(curl -s -m 2 http://127.0.0.1:1234/runningGame)"
+SYSTEM="$(echo "${GAME}" | sed -n 's|.*"path" *: *"/storage/roms/\([^/"]*\)/.*|\1|p')"
+case " ${ARCADE} " in
+  *" ${SYSTEM} "*) [ -n "${SYSTEM}" ] || exit 0 ;;
+  *) exit 0 ;;
+esac
+EMU="$(pidof retroarch)"
+[ -n "${EMU}" ] || exit 0
+
+echo 1 >"${TATE}"
+sway 270   # sway turns the output clockwise: 270 = the picture 90 degrees anticlockwise
+
+# Back to normal as soon as the emulator exits.
+(
+  while kill -0 ${EMU} 2>/dev/null && [ "$(cat "${TATE}")" = "1" ]; do
+    sleep 0.3
+  done
+  [ "$(cat "${TATE}")" = "1" ] && off
+) >/dev/null 2>&1 </dev/null &

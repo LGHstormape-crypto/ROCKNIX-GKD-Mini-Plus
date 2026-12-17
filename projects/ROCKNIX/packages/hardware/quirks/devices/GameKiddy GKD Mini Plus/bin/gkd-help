@@ -1,0 +1,250 @@
+#!/usr/bin/python3
+# GKD Mini Plus hotkey help. F1 + Select (F1 held first, no other key held) shows
+# bin/hotkeys.txt in sdl2text; the same combo, A or B closes it. Nothing else uses F1 +
+# Select: RetroArch hotkeys need F2, input_sense uses F1/F2 + volume and L1 combos.
+# F1 + L1 + R1 (all three down, nothing else) toggles TATE mode in arcade games (bin/gkd-tate).
+# F1 + L3 (F1 held first, no other key held) turns the screen off / on; sound and the app keep
+# running (wiliwili, music). The screen comes back when the app that had the focus exits, or
+# when something else (power key, screensaver end) turned it on meanwhile.
+import fcntl
+import glob
+import json
+import os
+import select
+import struct
+import subprocess
+import time
+import urllib.request
+
+EV_KEY = 0x01
+BTN_SELECT = 0x13a
+BTN_TRIGGER_HAPPY1 = 0x2c0      # F1
+BTN_TL, BTN_TR = 0x136, 0x137   # L1, R1
+BTN_THUMBL = 0x13d               # L3 (left body button): unused by wiliwili and ES
+RESCAN = 5.0                    # seconds between looks for new input devices
+SETTLE = 3.0                    # a repeat within this time of opening does not close it
+EVENT = struct.Struct('llHHi')  # struct input_event on 64-bit
+EVIOCGBIT_KEY = 0x80000000 | (96 << 16) | (ord('E') << 8) | (0x20 + EV_KEY)
+BIN = os.path.dirname(os.path.realpath(__file__))
+HELP = os.path.join(BIN, 'hotkeys.txt')     # Chinese; hotkeys.en.txt / hotkeys.ja.txt beside it
+SYSTEM_CFG = '/storage/.config/system/configs/system.cfg'
+TATE = os.path.join(BIN, 'gkd-tate')
+
+devices = {}    # fd -> path
+held = set()    # (fd, code) of keys currently down, F1 excluded
+f1_held = False
+viewer = None
+opened = 0.0
+restore = None  # sway con id of the fullscreen window the viewer covered
+blanked = None  # pid of the focused app when F1 + L3 turned the screen off (0: unknown)
+
+
+def has_keys(fd):
+    buf = bytearray(96)
+    try:
+        fcntl.ioctl(fd, EVIOCGBIT_KEY, buf)
+    except OSError:
+        return False
+    return any(buf)
+
+
+def scan():
+    known = set(devices.values())
+    for path in glob.glob('/dev/input/event*'):
+        if path in known:
+            continue
+        try:
+            fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+        except OSError:
+            continue
+        if has_keys(fd):
+            devices[fd] = path
+        else:
+            os.close(fd)
+
+
+def drop(fd):
+    os.close(fd)
+    del devices[fd]
+    held.difference_update({k for k in held if k[0] == fd})
+
+
+def sway(*args):
+    socks = glob.glob('/var/run/0-runtime-dir/sway-ipc.*.sock')
+    if not socks:
+        return None
+    try:
+        return subprocess.run(['swaymsg', '-s', socks[0]] + list(args), capture_output=True,
+                              text=True, timeout=5).stdout
+    except Exception:
+        return None
+
+
+def backlight(on=None):
+    """Set the backlight on/off, or with no argument: whether it is on."""
+    paths = glob.glob('/sys/class/backlight/*/bl_power')
+    if on is None:
+        for path in paths:
+            try:
+                with open(path) as f:
+                    if f.read().strip() == '4':
+                        return False
+            except OSError:
+                pass
+        return True
+    for path in paths:
+        try:
+            with open(path, 'w') as f:
+                f.write('0' if on else '4')
+        except OSError:
+            pass
+
+
+def focused_pid():
+    try:
+        stack = [json.loads(sway('-t', 'get_tree') or 'null')]
+    except ValueError:
+        return 0
+    while stack:
+        node = stack.pop()
+        if not node:
+            continue
+        if node.get('focused'):
+            return node.get('pid') or 0
+        stack.extend(node.get('nodes', []) + node.get('floating_nodes', []))
+    return 0
+
+
+def toggle_screen():
+    global blanked
+    if backlight():
+        blanked = focused_pid()
+        backlight(False)
+    else:
+        blanked = None
+        backlight(True)
+
+
+def check_blanked():
+    # Never leave the screen dark behind an app that has gone (ES does not know it is off).
+    global blanked
+    if blanked is None:
+        return
+    if backlight():
+        blanked = None
+    elif blanked and not os.path.exists('/proc/%d' % blanked):
+        blanked = None
+        backlight(True)
+
+
+def focused_fullscreen():
+    # The viewer is a fullscreen window too: opening it takes fullscreen away from the app below.
+    # Apps that do not ask for it again (wiliwili) were left tiled beside their foot terminal.
+    try:
+        stack = [json.loads(sway('-t', 'get_tree') or 'null')]
+    except ValueError:
+        return None
+    while stack:
+        node = stack.pop()
+        if not node:
+            continue
+        if node.get('focused') and node.get('fullscreen_mode') == 1 and node.get('pid'):
+            return node.get('id')
+        stack.extend(node.get('nodes', []) + node.get('floating_nodes', []))
+    return None
+
+
+def help_file():
+    # The EmulationStation language, read at every open so a change in its menu shows at once:
+    # zh_* -> hotkeys.txt, ja_* -> hotkeys.ja.txt, anything else -> hotkeys.en.txt.
+    lang = ''
+    try:
+        with open(SYSTEM_CFG, encoding='utf-8', errors='replace') as cfg:
+            for line in cfg:
+                if line.startswith('system.language='):
+                    lang = line.split('=', 1)[1].strip()
+    except OSError:
+        pass
+    if lang.startswith('zh'):
+        return HELP
+    name = os.path.join(BIN, 'hotkeys.%s.txt' % ('ja' if lang.startswith('ja') else 'en'))
+    return name if os.path.exists(name) else HELP
+
+
+def toggle():
+    # The window can take a few seconds to appear while a game fills the memory; a second
+    # press in that time would otherwise close it before it was ever seen.
+    global viewer, opened, restore
+    if viewer is not None and viewer.poll() is None:
+        if time.monotonic() - opened >= SETTLE:
+            viewer.terminate()
+        return
+    restore = focused_fullscreen()
+    # Software rendering: no libmali (60 MB) to page in from the squashfs, ~4x faster to open.
+    viewer = subprocess.Popen(
+        ['bash', '-c', '. /etc/profile; SDL_RENDER_DRIVER=software SDL2TEXT_FONTSIZE=24 '
+         'exec /usr/bin/sdl2text "$1"', '-', help_file()],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    opened = time.monotonic()
+
+
+def wake_es():
+    # The viewer had the focus, so EmulationStation saw no input while it was open and its
+    # screensaver may have started underneath (bin/screensaver-start keeps the backlight on
+    # while sdl2text is open). A key tap now ends it and restarts ES's idle timer. During a
+    # game ES runs no screensaver, so the game gets no stray key.
+    try:
+        with urllib.request.urlopen('http://127.0.0.1:1234/runningGame', timeout=2) as reply:
+            if reply.status != 201:     # 201 = no game running
+                return
+    except Exception:
+        return
+    subprocess.Popen(['/usr/bin/python3', os.path.join(BIN, 'gkd-tapkey')],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def check_tate():
+    if f1_held and {code for _, code in held} == {BTN_TL, BTN_TR}:
+        subprocess.Popen(['/bin/sh', TATE, 'toggle'],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+last_scan = 0.0
+while True:
+    now = time.monotonic()
+    if now - last_scan >= RESCAN:
+        scan()
+        last_scan = now
+    if viewer is not None and viewer.poll() is not None:
+        viewer = None
+        if restore is not None:
+            sway('[con_id=%d] fullscreen enable, focus' % restore)
+            restore = None
+        wake_es()
+    check_blanked()
+    ready, _, _ = select.select(list(devices), [], [], 0.5 if viewer is not None else RESCAN)
+    for fd in ready:
+        try:
+            data = os.read(fd, EVENT.size * 64)
+        except BlockingIOError:
+            continue
+        except OSError:
+            drop(fd)
+            continue
+        for off in range(0, len(data) - EVENT.size + 1, EVENT.size):
+            _, _, etype, code, value = EVENT.unpack_from(data, off)
+            if etype != EV_KEY or value == 2:
+                continue
+            if code == BTN_TRIGGER_HAPPY1:
+                f1_held = value == 1
+                check_tate()
+            elif value == 1:
+                if code == BTN_SELECT and f1_held and not held:
+                    toggle()
+                elif code == BTN_THUMBL and f1_held and not held:
+                    toggle_screen()
+                held.add((fd, code))
+                if code in (BTN_TL, BTN_TR):
+                    check_tate()
+            else:
+                held.discard((fd, code))

@@ -1,0 +1,21 @@
+From: GKD port
+Subject: [PATCH] SDL: guide button is a mode key, not the pause/back key
+
+NKCODE_BACK is a hardcoded cancel key: the guide button opened the pause
+menu as soon as it was pressed, so it could not be the modifier of hotkey
+combos (GKD Mini Plus: F2, as in RetroArch). Report it as NKCODE_BUTTON_MODE
+and map the pause menu in controls.ini instead.
+---
+--- a/SDL/SDLJoystick.cpp
++++ b/SDL/SDLJoystick.cpp
+@@ -141,7 +141,9 @@
+ 	case SDL_CONTROLLER_BUTTON_BACK:
+ 		return NKCODE_BUTTON_9; // select button
+ 	case SDL_CONTROLLER_BUTTON_GUIDE:
+-		return NKCODE_BACK; // pause menu
++		// Not NKCODE_BACK: that is a hardcoded cancel key and opens the pause menu on press,
++		// so the guide button could not be the hotkey modifier of a combo mapping.
++		return NKCODE_BUTTON_MODE;
+ 	case SDL_CONTROLLER_BUTTON_LEFTSTICK:
+ 		return NKCODE_BUTTON_THUMBL;
+ 	case SDL_CONTROLLER_BUTTON_RIGHTSTICK:

@@ -1,0 +1,74 @@
+From: GKD port
+Subject: [PATCH] Hotkey modifier blocks the pad; alternative speed 2 is a toggle
+
+GKD Mini Plus hotkeys are F2 (guide) combos, as in RetroArch. A combo mapping
+also fired the one-button mapping of its second key (F2 + R1 = fast forward
+also pressed R). While the guide button is held, one-input mappings now give
+the PSP nothing.
+
+Alternative speed 2 (F2 + L1, slow motion) toggles on a press instead of
+running only while held, and the speed toggle (F2 + R1) no longer cycles
+through it: normal <-> alternative speed 1.
+---
+diff -ruN a/Core/ControlMapper.cpp b/Core/ControlMapper.cpp
+--- a/Core/ControlMapper.cpp	2026-11-06 04:19:13.332247932 +0900
++++ b/Core/ControlMapper.cpp	2026-11-06 04:19:13.334273677 +0900
+@@ -354,6 +354,17 @@
+ 	case ROTATION_LOCKED_VERTICAL180:   rotations = 3; break;
+ 	}
+ 
++	// GKD port: while the hotkey modifier (the guide button, F2; see patch 008) is held, a
++	// one-input mapping gives the PSP nothing, so F2 + R1 or F2 + Triangle only run their
++	// hotkey, as in RetroArch. Combo mappings (the hotkeys themselves) still work.
++	bool hotkeyHeld = false;
++	for (const auto &input : curInput_) {
++		if (input.first.keyCode == NKCODE_BUTTON_MODE && input.second.value > 0.0f) {
++			hotkeyHeld = true;
++			break;
++		}
++	}
++
+ 	// For the PSP's digital button inputs, we just go through and put the flags together.
+ 	uint32_t buttonMask = 0;
+ 	uint32_t changedButtonMask = 0;
+@@ -400,7 +411,7 @@
+ 				if (!down)
+ 					all = false;
+ 			}
+-			if (all) {
++			if (all && !(hotkeyHeld && multiMapping.mappings.size() == 1)) {
+ 				buttonMask |= mask;
+ 			}
+ 		}
+diff -ruN a/UI/EmuScreen.cpp b/UI/EmuScreen.cpp
+--- a/UI/EmuScreen.cpp	2026-11-06 04:19:13.333319244 +0900
++++ b/UI/EmuScreen.cpp	2026-11-06 04:19:13.334585027 +0900
+@@ -787,16 +787,10 @@
+ 		}
+ 		break;
+ 	case VIRTKEY_SPEED_CUSTOM2:
++		// GKD port: a toggle (F2 + L1 = slow motion on / off, as in RetroArch), not a hold key.
+ 		if (down && !NetworkWarnUserIfOnlineAndCantSpeed()) {
+-			if (PSP_CoreParameter().fpsLimit == FPSLimit::NORMAL) {
+-				PSP_CoreParameter().fpsLimit = FPSLimit::CUSTOM2;
+-				ShowFpsLimitNotice();
+-			}
+-		} else {
+-			if (PSP_CoreParameter().fpsLimit == FPSLimit::CUSTOM2) {
+-				PSP_CoreParameter().fpsLimit = FPSLimit::NORMAL;
+-				ShowFpsLimitNotice();
+-			}
++			PSP_CoreParameter().fpsLimit = PSP_CoreParameter().fpsLimit == FPSLimit::CUSTOM2 ? FPSLimit::NORMAL : FPSLimit::CUSTOM2;
++			ShowFpsLimitNotice();
+ 		}
+ 		break;
+ 
+@@ -1025,8 +1019,6 @@
+ 			// Cycle through enabled speeds.
+ 			if (PSP_CoreParameter().fpsLimit == FPSLimit::NORMAL && g_Config.iFpsLimit1 >= 0) {
+ 				PSP_CoreParameter().fpsLimit = FPSLimit::CUSTOM1;
+-			} else if (PSP_CoreParameter().fpsLimit == FPSLimit::CUSTOM1 && g_Config.iFpsLimit2 >= 0) {
+-				PSP_CoreParameter().fpsLimit = FPSLimit::CUSTOM2;
+ 			} else if (PSP_CoreParameter().fpsLimit == FPSLimit::CUSTOM1 || PSP_CoreParameter().fpsLimit == FPSLimit::CUSTOM2) {
+ 				PSP_CoreParameter().fpsLimit = FPSLimit::NORMAL;
+ 			}

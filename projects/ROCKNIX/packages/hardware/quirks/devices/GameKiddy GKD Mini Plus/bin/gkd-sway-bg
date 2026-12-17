@@ -1,0 +1,25 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: a picture instead of a black screen while sway runs without
+# EmulationStation on top (boot until ES has drawn, between a game and ES). 111-sway-init writes
+# "output ... bg #000000 solid_color" into the sway config at every boot after the quirks ran, so
+# 090-services runs this as an ExecStartPre of sway.service (runtime drop-in in /run).
+#
+# swaybg loads the picture with gdk-pixbuf, which tells file types apart through the shared MIME
+# database. The image has no /usr/share/mime/mime.cache, so every picture is "unrecognized" and
+# only the fill colour shows. swaybg gets its own one-line glob database instead (/run/gkd-mime).
+IMG="$(dirname "$(readlink -f "$0")")/gkd-splash.png"
+CONF=/storage/.config/sway/config
+[ -f "${IMG}" ] && [ -f "${CONF}" ] || exit 0
+
+mkdir -p /run/gkd-mime/mime
+echo "50:image/png:*.png" >/run/gkd-mime/mime/globs2
+cat >/run/gkd-swaybg <<'EOT'
+#!/bin/sh
+XDG_DATA_DIRS=/run/gkd-mime exec swaybg "$@"
+EOT
+chmod 755 /run/gkd-swaybg
+
+sed -i '/^swaybg_command /d' "${CONF}"
+sed -i '1i swaybg_command /run/gkd-swaybg' "${CONF}"
+sed -i "s|^\(output [A-Za-z0-9-]*\) bg #000000 solid_color$|\1 bg \"${IMG}\" fill #0a0e18|" "${CONF}"

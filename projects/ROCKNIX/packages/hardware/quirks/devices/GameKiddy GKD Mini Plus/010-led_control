@@ -1,0 +1,9 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: the 4 LEDs are battery level LEDs driven by gkd-leds, not RGB/status LEDs.
+
+cat <<EOT >/storage/.config/profile.d/010-led_control
+DEVICE_LED_CONTROL="false"
+DEVICE_LED_BRIGHTNESS="false"
+DEVICE_LED_CHARGING="false"
+EOT

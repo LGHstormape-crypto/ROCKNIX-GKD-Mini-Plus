@@ -23,7 +23,7 @@ LIBRETRO_CORES="81-lr a5200-lr arduous-lr atari800-lr b2-lr beetle-gba-lr beetle
                 freechaf-lr freeintv-lr freej2me-lr fuse-lr gambatte-lr gearboy-lr gearcoleco-lr geargrafx-lr gearlynx-lr gearsystem-lr \
                 geolith-lr genesis-plus-gx-lr genesis-plus-gx-wide-lr gw-lr handy-lr hatari-lr idtech-lr jaxe-lr mame-lr                \
                 mame2003-plus-lr mame2010-lr mame2015-lr melonds-lr melonds-ds-lr mesen-lr mesen-s-lr mgba-lr minivmac-lr mojozork-lr   \
-                mu-lr mupen64plus-lr mupen64plus-nx-lr neocd_lr nestopia-lr np2kai-lr o2em-lr opera-lr parallel-n64-lr pcsx_rearmed-lr  \
+                mu-lr mupen64plus-lr mupen64plus-nx-lr neocd_lr nestopia-lr np2kai-lr o2em-lr onsyuri-lr opera-lr parallel-n64-lr pcsx_rearmed-lr  \
                 picodrive-lr pokemini-lr potator-lr prboom-lr prosystem-lr puae-lr puae2021-lr px68k-lr quasi88-lr quicknes-lr race-lr  \
                 same_cdi-lr sameboy-lr sameduck-lr scummvm-lr skyemu-lr smsplus-gx-lr snes9x-lr snes9x2002-lr snes9x2005_plus-lr        \
                 snes9x2010-lr stella-lr supersnes9x-lr swanstation-lr tgbdual-lr theodore-lr tic80-lr uzem-lr vba-next-lr       \
@@ -1073,6 +1073,38 @@ makeinstall_target() {
   ### Magnavox Odyssey
   add_emu_core odyssey2 retroarch o2em true
   add_es_system odyssey2
+
+  ### ONScripter (NScripter visual novels: one game folder named <title>.ons)
+  add_emu_core ons retroarch onsyuri true
+  add_es_system ons
+
+  ### RPG Maker MV/MZ (PocketMZ, MIT). Only its small launcher is in the image: /usr/bin/pocketmz
+  ### (gkd/pocketmz = PocketMZ's pocketmz-bootstrap.sh: menu / settings / scan / run <rom>). The
+  ### NW.js runtime lives in /storage/pocketmz; on first use the launcher installs it from a
+  ### pocketmz.tar package (roms/ports/PocketMZ/, downloads/, ...). Launcher files <title>.rpgmz
+  ### are made by the scan in Tools > PocketMZ Settings; game folders are in /storage/roms/rpgmaker.
+  ### Needs the panfrost GPU driver (WebGL).
+  case ${DEVICE} in
+    RK3566)
+      mkdir -p ${INSTALL}/usr/bin
+      cp ${PKG_DIR}/gkd/pocketmz ${INSTALL}/usr/bin/pocketmz
+      chmod 0755 ${INSTALL}/usr/bin/pocketmz
+      if [ -f "${PKG_DIR}/gkd/release/pocketmz.tar" ]; then
+        mkdir -p ${INSTALL}/usr/config/pocketmz/release
+        cp -a ${PKG_DIR}/gkd/release/pocketmz.tar ${INSTALL}/usr/config/pocketmz/release/pocketmz.tar
+        cp -a ${PKG_DIR}/gkd/release/VERSION ${INSTALL}/usr/config/pocketmz/release/VERSION
+        if [ -f "${PKG_DIR}/gkd/pocketmz-hotkeys.py" ]; then
+          cp -a ${PKG_DIR}/gkd/pocketmz-hotkeys.py ${INSTALL}/usr/config/pocketmz/release/pocketmz-hotkeys.py
+          chmod 0755 ${INSTALL}/usr/config/pocketmz/release/pocketmz-hotkeys.py
+        fi
+      fi
+      add_emu_core rpgmz pocketmz pocketmz true
+      add_es_system rpgmz
+      add_system_dir /storage/roms/rpgmaker
+      ;;
+  esac
+  # rpgmz.conf sets SYSTEM_COMMAND; add_es_system does not reset it for the next systems.
+  unset SYSTEM_COMMAND
 
   ### OpenBOR
   add_emu_core openbor OpenBOR OpenBOR true

@@ -1,0 +1,17 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: F2 + Start leaves the game on the first press. The hotkey already
+# needs F2 held, so RetroArch's "press again to quit" only added a second press and a delay.
+
+RACONF="/storage/.config/retroarch/retroarch.cfg"
+[ -f "${RACONF}" ] || exit 0
+
+for KEY in confirm_quit quit_press_twice
+do
+  if grep -q "^${KEY} = " "${RACONF}"
+  then
+    sed -i "s#^${KEY} = .*#${KEY} = \"false\"#" "${RACONF}"
+  else
+    echo "${KEY} = \"false\"" >>"${RACONF}"
+  fi
+done

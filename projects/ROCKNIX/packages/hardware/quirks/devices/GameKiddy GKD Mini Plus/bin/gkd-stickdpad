@@ -1,0 +1,23 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: EmulationStation game-start / game-end hook (linked by 090-services).
+# While a game of a console without an analog stick runs, the left stick also presses the D-pad
+# (rocknix-joypad stick_dpad), for standalone emulators that cannot map it themselves (Saturn:
+# YabaSanshiro, PC Engine: Mednafen). RetroArch does this itself (input_player1_analog_dpad_mode),
+# and stops when the game reads the stick; having both on for these consoles does no harm.
+
+SW=/sys/devices/platform/rocknix-joypad/stick_dpad
+[ -w "${SW}" ] || exit 0
+
+case "$0" in
+  */game-start/*)
+    ROM="${1#/storage/roms/}"
+    case "${ROM%%/*}" in
+      saturn|pcengine|pcenginecd|tg16|tg16cd|supergrafx|pcfx)
+        echo 1 >"${SW}"
+        exit 0
+        ;;
+    esac
+    ;;
+esac
+echo 0 >"${SW}"

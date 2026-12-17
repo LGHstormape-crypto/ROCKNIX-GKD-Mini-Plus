@@ -1,0 +1,604 @@
+From: GKD Mini Plus port
+Subject: [PATCH] Display settings: screen colour (temperature + RGB) with presets
+
+System settings > Hardware gets a SCREEN COLOR group: a quick COLOR PRESET list and a
+DETAILED COLOR SETTINGS window (colour temperature and R/G/B gains with live preview, save /
+delete user presets). ES writes display.color.* to system.cfg itself and then calls the
+gkd-color tool (/usr/bin/gkd-color or the GKD Mini Plus quirk copy); without the tool the
+entries are hidden.
+--- a/es-app/src/guis/GuiMenu.cpp
++++ b/es-app/src/guis/GuiMenu.cpp
+@@ -1499,6 +1499,432 @@
+ }
+ #endif
+ 
++#if !WIN32
++#include <thread>
++#include <mutex>
++#include <condition_variable>
++#include <chrono>
++// GKD Mini Plus: screen colour (colour temperature + RGB gains). The gkd-color tool only READS
++// system.cfg, so ES writes display.color.* itself (SystemConf + saveSystemConf) before calling it.
++namespace
++{
++	struct GkdColorPreset
++	{
++		std::string kind;   // builtin | user
++		std::string name;
++		std::string label;
++		int temp = 6500, r = 100, g = 100, b = 100;
++		std::string key() const { return kind + ":" + name; }
++	};
++
++	std::string gkdColorTool()
++	{
++		static const char* TOOL_A = "/usr/bin/gkd-color";
++		static const char* TOOL_B = "/usr/lib/autostart/quirks/devices/GameKiddy GKD Mini Plus/bin/gkd-color";
++		if (Utils::FileSystem::exists(TOOL_A))
++			return TOOL_A;
++		if (Utils::FileSystem::exists(TOOL_B))
++			return TOOL_B;
++		return "";
++	}
++
++	// Live preview state: only the latest values are applied, one background call at a time.
++	struct GkdColorPreviewState
++	{
++		std::mutex m;
++		std::condition_variable cv;
++		bool running = false, pending = false;
++		std::chrono::steady_clock::time_point last; // time of the last change
++		std::string tool;
++		int v[4] = { 6500, 100, 100, 100 };
++	};
++
++	GkdColorPreviewState& gkdColorPreviewState()
++	{
++		static GkdColorPreviewState st;
++		return st;
++	}
++
++	int gkdColorExec(const std::string& tool, const std::string& args)
++	{
++		int status = std::system((Utils::String::shellQuote(tool) + " " + args + " >/dev/null 2>&1").c_str());
++		return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
++	}
++
++	// Drop any queued preview and wait for the running one, so a stale preview cannot land after a real apply.
++	void gkdColorPreviewFlush()
++	{
++		auto& st = gkdColorPreviewState();
++		std::unique_lock<std::mutex> lock(st.m);
++		st.pending = false;
++		st.cv.notify_all(); // wake a debouncing thread
++		st.cv.wait(lock, [&st] { return !st.running; });
++	}
++
++	int gkdColorRun(const std::string& tool, const std::string& args)
++	{
++		gkdColorPreviewFlush();
++		return gkdColorExec(tool, args);
++	}
++
++	void gkdColorApply(const std::string& tool, int t, int r, int g, int b)
++	{
++		auto& st = gkdColorPreviewState();
++		{
++			std::lock_guard<std::mutex> lock(st.m);
++			st.tool = tool;
++			st.v[0] = t; st.v[1] = r; st.v[2] = g; st.v[3] = b;
++			st.pending = true;
++			st.last = std::chrono::steady_clock::now();
++			if (st.running)
++				return;
++			st.running = true;
++		}
++
++		std::thread([]
++		{
++			auto& st = gkdColorPreviewState();
++			// Debounce: every gamma change interrupts ES's held-key repeat, so apply the latest
++			// values only once 650 ms (longer than the 500 ms key-repeat delay) have passed without a new change.
++			std::unique_lock<std::mutex> lock(st.m);
++			for (;;)
++			{
++				if (!st.pending)
++				{
++					st.running = false;
++					st.cv.notify_all();
++					return;
++				}
++
++				auto due = st.last + std::chrono::milliseconds(650);
++				if (std::chrono::steady_clock::now() < due)
++				{
++					st.cv.wait_until(lock, due);
++					continue;
++				}
++
++				st.pending = false;
++				std::string tool = st.tool;
++				int v[4];
++				for (int i = 0; i < 4; i++) v[i] = st.v[i];
++
++				lock.unlock();
++				gkdColorExec(tool, "apply " + std::to_string(v[0]) + " " + std::to_string(v[1]) + " " + std::to_string(v[2]) + " " + std::to_string(v[3]));
++				lock.lock();
++			}
++		}).detach();
++	}
++
++	int gkdColorInt(const std::string& key, int def)
++	{
++		std::string v = SystemConf::getInstance()->get(key);
++		if (v.empty())
++			return def;
++		return atoi(v.c_str());
++	}
++
++	void gkdColorCurrent(int& t, int& r, int& g, int& b)
++	{
++		t = gkdColorInt("display.color.temp", 6500);
++		r = gkdColorInt("display.color.red", 100);
++		g = gkdColorInt("display.color.green", 100);
++		b = gkdColorInt("display.color.blue", 100);
++	}
++
++	std::string gkdColorBuiltinLabel(const std::string& id)
++	{
++		if (id == "original") return _("ORIGINAL (6500K)");
++		if (id == "cool") return _("COOL (7500K)");
++		if (id == "warm1") return _("SLIGHTLY WARM (6000K)");
++		if (id == "warm2") return _("WARM (5500K)");
++		if (id == "warm3") return _("WARMER (5000K)");
++		if (id == "warm4") return _("WARMEST (4500K)");
++		return id;
++	}
++
++	std::vector<GkdColorPreset> gkdColorPresets(const std::string& tool)
++	{
++		std::vector<GkdColorPreset> res;
++		std::vector<std::string> lines;
++		FILE* pipe = popen((Utils::String::shellQuote(tool) + " presets 2>/dev/null").c_str(), "r");
++		if (pipe != nullptr)
++		{
++			char buf[1024];
++			while (fgets(buf, sizeof(buf), pipe))
++			{
++				std::string l = buf;
++				while (!l.empty() && (l.back() == '\n' || l.back() == '\r'))
++					l.pop_back();
++				lines.push_back(l);
++			}
++			pclose(pipe);
++		}
++
++		for (auto& line : lines)
++		{
++			// KIND<TAB>TEMP R G B<TAB>NAME
++			size_t p1 = line.find('\t');
++			size_t p2 = p1 == std::string::npos ? std::string::npos : line.find('\t', p1 + 1);
++			if (p2 == std::string::npos)
++				continue;
++
++			GkdColorPreset p;
++			p.kind = line.substr(0, p1);
++			p.name = line.substr(p2 + 1);
++			if (p.name.empty() || (p.kind != "builtin" && p.kind != "user"))
++				continue;
++			if (sscanf(line.substr(p1 + 1, p2 - p1 - 1).c_str(), "%d %d %d %d", &p.temp, &p.r, &p.g, &p.b) != 4)
++				continue;
++
++			p.label = p.kind == "builtin" ? gkdColorBuiltinLabel(p.name) : p.name;
++			res.push_back(p);
++		}
++		return res;
++	}
++
++	// Write the values to system.cfg and make them the active colour. The preset id is kept when
++	// the values still equal the current preset, else the first preset with equal values, else "" (custom).
++	void gkdColorCommit(const std::string& tool, int t, int r, int g, int b)
++	{
++		auto conf = SystemConf::getInstance();
++		std::string cur = conf->get("display.color.preset");
++		std::string key;
++		auto presets = gkdColorPresets(tool);
++		for (int pass = 0; pass < 2 && key.empty(); pass++)
++			for (auto& p : presets)
++				if (p.temp == t && p.r == r && p.g == g && p.b == b && (pass == 1 || p.key() == cur))
++				{
++					key = p.key();
++					break;
++				}
++
++		conf->set("display.color.temp", std::to_string(t));
++		conf->set("display.color.red", std::to_string(r));
++		conf->set("display.color.green", std::to_string(g));
++		conf->set("display.color.blue", std::to_string(b));
++		conf->set("display.color.preset", key);
++		conf->saveSystemConf();
++		gkdColorRun(tool, "apply");
++	}
++
++	// (Re)fill the quick preset list from the presets and the saved settings.
++	void gkdColorFillList(const std::shared_ptr<OptionListComponent<std::string>>& list, const std::string& tool)
++	{
++		list->setSelectedChangedCallback(nullptr); // add() would fire it
++		list->clear();
++
++		auto presets = gkdColorPresets(tool);
++		std::string sel = SystemConf::getInstance()->get("display.color.preset");
++		int t, r, g, b;
++		gkdColorCurrent(t, r, g, b);
++
++		bool found = false;
++		for (auto& p : presets)
++		{
++			bool on = !found && !sel.empty() && p.key() == sel && p.temp == t && p.r == r && p.g == g && p.b == b;
++			found |= on;
++			list->add(p.label, p.key(), on, false);
++		}
++		if (!found)
++			list->add(_("CUSTOM"), "custom", true, false);
++
++		list->setSelectedChangedCallback([tool, presets](const std::string& value)
++		{
++			if (value == "custom")
++				return;
++			for (auto& p : presets)
++				if (p.key() == value)
++				{
++					auto conf = SystemConf::getInstance();
++					conf->set("display.color.temp", std::to_string(p.temp));
++					conf->set("display.color.red", std::to_string(p.r));
++					conf->set("display.color.green", std::to_string(p.g));
++					conf->set("display.color.blue", std::to_string(p.b));
++					conf->set("display.color.preset", p.key());
++					conf->saveSystemConf();
++					gkdColorRun(tool, "apply");
++					break;
++				}
++		});
++	}
++
++	void gkdColorAskName(Window* window, const std::string& title, const std::function<void(const std::string&)>& onOk)
++	{
++		if (Settings::getInstance()->getBool("UseOSK"))
++			window->pushGui(new GuiTextEditPopupKeyboard(window, title, "", onOk, false));
++		else
++			window->pushGui(new GuiTextEditPopup(window, title, "", onOk, false));
++	}
++
++	void gkdColorDeleteList(Window* window, const std::string& tool)
++	{
++		std::vector<GkdColorPreset> users;
++		for (auto& p : gkdColorPresets(tool))
++			if (p.kind == "user")
++				users.push_back(p);
++
++		if (users.empty())
++		{
++			window->pushGui(new GuiMsgBox(window, _("NO SAVED PRESETS"), _("OK"), nullptr));
++			return;
++		}
++
++		auto s = new GuiSettings(window, _("DELETE A PRESET").c_str());
++		for (auto& p : users)
++		{
++			std::string name = p.name;
++			s->addEntry(name, false, [window, tool, s, name]
++			{
++				window->pushGui(new GuiMsgBox(window, _("DELETE THIS PRESET?") + "\n\n" + name,
++					_("YES"), [tool, s, name]
++					{
++						gkdColorRun(tool, "delete " + Utils::String::shellQuote(name));
++						auto conf = SystemConf::getInstance();
++						if (conf->get("display.color.preset") == "user:" + name)
++						{
++							conf->set("display.color.preset", "");
++							conf->saveSystemConf();
++						}
++						s->close();
++					},
++					_("NO"), nullptr));
++			});
++		}
++		window->pushGui(s);
++	}
++
++	std::string gkdColorTestImage()
++	{
++		static const char* IMG_A = "/usr/share/gkd-color/color-test.png";
++		static const char* IMG_B = "/usr/lib/autostart/quirks/devices/GameKiddy GKD Mini Plus/bin/color-test.png";
++		if (Utils::FileSystem::exists(IMG_A))
++			return IMG_A;
++		if (Utils::FileSystem::exists(IMG_B))
++			return IMG_B;
++		return "";
++	}
++
++	// ComponentList::render() recolours every row element with the menu text colour, which would
++	// tint/dim the reference picture. Ignore that: the picture must be drawn unmodified.
++	class GkdColorImage : public ImageComponent
++	{
++	public:
++		GkdColorImage(Window* window) : ImageComponent(window) { setColorShift(0xFFFFFFFF); }
++		void setColor(unsigned int) override { }
++	};
++
++	// Non-selectable, centred reference picture row (600x150), widthFactor = share of the menu width.
++	ComponentListRow gkdColorImageRow(Window* window, const std::string& path, float widthFactor)
++	{
++		float menuWidth = (float)Math::min((int)Renderer::getScreenHeight(), (int)(Renderer::getScreenWidth() * 0.90f));
++		float w = Math::round(menuWidth * widthFactor);
++		float h = Math::round(w / 4.0f);
++
++		auto spacer = std::make_shared<GuiComponent>(window);
++		spacer->setSize(Math::round((menuWidth - w) / 2.0f), 0);
++
++		auto img = std::make_shared<GkdColorImage>(window);
++		img->setImage(path);
++		img->setResize(w, h);
++
++		ComponentListRow row;
++		row.selectable = false;
++		row.addElement(spacer, false);
++		row.addElement(img, false);
++		return row;
++	}
++
++	void gkdColorOpenDetail(Window* window, const std::string& tool, const std::function<void()>& onClosed)
++	{
++		auto s = new GuiSettings(window, _("DETAILED COLOR SETTINGS").c_str());
++
++		// cur: values shown by the sliders; saved: values last written to system.cfg
++		auto cur = std::make_shared<std::array<int, 4>>();
++		auto saved = std::make_shared<std::array<int, 4>>();
++		gkdColorCurrent((*cur)[0], (*cur)[1], (*cur)[2], (*cur)[3]);
++		(*cur)[0] = std::max(4000, std::min(9000, (*cur)[0]));
++		for (int i = 1; i < 4; i++)
++			(*cur)[i] = std::max(30, std::min(100, (*cur)[i]));
++		*saved = *cur;
++
++		auto temp = std::make_shared<SliderComponent>(window, 4000.f, 9000.f, 100.f, "K");
++		auto red = std::make_shared<SliderComponent>(window, 30.f, 100.f, 1.f, "%");
++		auto green = std::make_shared<SliderComponent>(window, 30.f, 100.f, 1.f, "%");
++		auto blue = std::make_shared<SliderComponent>(window, 30.f, 100.f, 1.f, "%");
++		std::shared_ptr<SliderComponent> sliders[4] = { temp, red, green, blue };
++
++		for (int i = 0; i < 4; i++)
++		{
++			sliders[i]->setValue((float)(*cur)[i]);
++			sliders[i]->setOnValueChanged([cur, tool, i](const float& v)
++			{
++				(*cur)[i] = (int)Math::round(v);
++				gkdColorApply(tool, (*cur)[0], (*cur)[1], (*cur)[2], (*cur)[3]); // live preview, not saved
++			});
++		}
++
++		std::string testImage = gkdColorTestImage();
++		if (!testImage.empty())
++			s->addRow(gkdColorImageRow(window, testImage, 0.88f));
++
++		s->addGroup(_("SCREEN COLOR"));
++		s->addWithLabel(_("COLOR TEMPERATURE"), temp, true); // cursor here: the picture row above is not selectable
++		s->addWithLabel(_("RED"), red);
++		s->addWithLabel(_("GREEN"), green);
++		s->addWithLabel(_("BLUE"), blue);
++
++		s->addEntry(_("SAVE AS PRESET"), false, [window, tool, cur, saved]
++		{
++			gkdColorCommit(tool, (*cur)[0], (*cur)[1], (*cur)[2], (*cur)[3]);
++			*saved = *cur;
++
++			gkdColorAskName(window, _("PRESET NAME"), [window, tool](const std::string& text)
++			{
++				std::string name = Utils::String::trim(text);
++				if (name.empty())
++					return;
++
++				int rc = gkdColorRun(tool, "save " + Utils::String::shellQuote(name));
++				if (rc == 0)
++				{
++					SystemConf::getInstance()->set("display.color.preset", "user:" + name);
++					SystemConf::getInstance()->saveSystemConf();
++				}
++
++				window->pushGui(new GuiMsgBox(window,
++					rc == 0 ? _("PRESET SAVED") : rc == 2 ? _("YOU ALREADY HAVE 20 PRESETS. DELETE ONE FIRST.") : _("COULD NOT SAVE THE PRESET"),
++					_("OK"), nullptr));
++			});
++		});
++
++		s->addEntry(_("DELETE A PRESET"), true, [window, tool] { gkdColorDeleteList(window, tool); });
++
++		s->addEntry(_("RESET TO ORIGINAL COLORS"), false, [temp, red, green, blue, cur, tool]
++		{
++			*cur = { 6500, 100, 100, 100 };
++			temp->setValue(6500.f);
++			red->setValue(100.f);
++			green->setValue(100.f);
++			blue->setValue(100.f);
++			gkdColorApply(tool, 6500, 100, 100, 100);
++		});
++
++		s->onFinalize([cur, saved, tool, onClosed]
++		{
++			if (*cur != *saved)
++				gkdColorCommit(tool, (*cur)[0], (*cur)[1], (*cur)[2], (*cur)[3]);
++			else
++				gkdColorRun(tool, "apply"); // restore the saved state after any preview
++
++			if (onClosed)
++				onClosed();
++		});
++
++		window->pushGui(s);
++	}
++}
++#endif
++
+ void GuiMenu::openSystemSettings() 
+ {
+ 	Window *window = mWindow;
+@@ -1856,6 +2282,28 @@
+ 	  }
+ 	}
+ 
++#if !WIN32
++	// GKD Mini Plus: screen colour (needs the gkd-color tool)
++	std::string colorTool = gkdColorTool();
++	if (!colorTool.empty())
++	{
++		s->addGroup(_("SCREEN COLOR"));
++
++		auto colorList = std::make_shared<OptionListComponent<std::string>>(mWindow, _("COLOR PRESET"), false);
++		gkdColorFillList(colorList, colorTool);
++		s->addWithLabel(_("COLOR PRESET"), colorList);
++		std::string colorImage = gkdColorTestImage();
++		if (!colorImage.empty())
++			s->addRow(gkdColorImageRow(window, colorImage, 0.7f));
++
++		s->addEntry(_("DETAILED COLOR SETTINGS"), true, [window, colorTool, colorList]
++		{
++			// the detail window may change/add presets: refill the quick list when it closes
++			gkdColorOpenDetail(window, colorTool, [colorList, colorTool] { gkdColorFillList(colorList, colorTool); });
++		});
++	}
++#endif
++
+ #if defined(ROCKNIX)
+ 	// Bottom screen content - only visible when 2+ displays detected
+   if (Utils::Platform::GetEnv("DEVICE_HAS_DUAL_SCREEN") == "true"){
+--- a/locale/lang/ja_JP/LC_MESSAGES/emulationstation2.po
++++ b/locale/lang/ja_JP/LC_MESSAGES/emulationstation2.po
+@@ -4034,6 +4034,63 @@
+ msgid "PC NOT FOUND: IS IT ON, IS OPENLIST RUNNING, IS IT ON THE SAME NETWORK?"
+ msgstr "PCが見つかりません：PCの電源、OpenListの起動、同じネットワークかを確認してください"
+ 
++msgid "SCREEN COLOR"
++msgstr "画面の色"
++
++msgid "COLOR PRESET"
++msgstr "色のプリセット"
++
++msgid "ORIGINAL (6500K)"
++msgstr "オリジナル (6500K)"
++
++msgid "COOL (7500K)"
++msgstr "寒色 (7500K)"
++
++msgid "SLIGHTLY WARM (6000K)"
++msgstr "やや暖色 (6000K)"
++
++msgid "WARM (5500K)"
++msgstr "暖色 (5500K)"
++
++msgid "WARMER (5000K)"
++msgstr "より暖色 (5000K)"
++
++msgid "WARMEST (4500K)"
++msgstr "最も暖色 (4500K)"
++
++msgid "DETAILED COLOR SETTINGS"
++msgstr "色の詳細設定"
++
++msgid "COLOR TEMPERATURE"
++msgstr "色温度"
++
++msgid "SAVE AS PRESET"
++msgstr "プリセットとして保存"
++
++msgid "PRESET SAVED"
++msgstr "プリセットを保存しました"
++
++msgid "YOU ALREADY HAVE 20 PRESETS. DELETE ONE FIRST."
++msgstr "プリセットが20個あります。先に1つ削除してください。"
++
++msgid "COULD NOT SAVE THE PRESET"
++msgstr "プリセットを保存できませんでした"
++
++msgid "DELETE A PRESET"
++msgstr "プリセットを削除"
++
++msgid "NO SAVED PRESETS"
++msgstr "保存されたプリセットはありません"
++
++msgid "DELETE THIS PRESET?"
++msgstr "このプリセットを削除しますか？"
++
++msgid "RESET TO ORIGINAL COLORS"
++msgstr "元の色に戻す"
++
++msgid "PRESET NAME"
++msgstr "プリセット名"
++
+ #~ msgid "FANART"
+ #~ msgstr "ファンアート画像<fanart>"
+ 
+--- a/locale/lang/zh_TW/LC_MESSAGES/emulationstation2.po
++++ b/locale/lang/zh_TW/LC_MESSAGES/emulationstation2.po
+@@ -3995,6 +3995,63 @@
+ msgid "PC NOT FOUND: IS IT ON, IS OPENLIST RUNNING, IS IT ON THE SAME NETWORK?"
+ msgstr "找不到電腦：請確認電腦開著、OpenList 在執行、和掌機在同一個網路"
+ 
++msgid "SCREEN COLOR"
++msgstr "螢幕色彩"
++
++msgid "COLOR PRESET"
++msgstr "色彩預設"
++
++msgid "ORIGINAL (6500K)"
++msgstr "原色 (6500K)"
++
++msgid "COOL (7500K)"
++msgstr "偏冷 (7500K)"
++
++msgid "SLIGHTLY WARM (6000K)"
++msgstr "稍暖 (6000K)"
++
++msgid "WARM (5500K)"
++msgstr "暖 (5500K)"
++
++msgid "WARMER (5000K)"
++msgstr "較暖 (5000K)"
++
++msgid "WARMEST (4500K)"
++msgstr "很暖 (4500K)"
++
++msgid "DETAILED COLOR SETTINGS"
++msgstr "詳細色彩設定"
++
++msgid "COLOR TEMPERATURE"
++msgstr "色溫"
++
++msgid "SAVE AS PRESET"
++msgstr "儲存為預設"
++
++msgid "PRESET SAVED"
++msgstr "預設已儲存"
++
++msgid "YOU ALREADY HAVE 20 PRESETS. DELETE ONE FIRST."
++msgstr "已經有 20 個預設，請先刪除一個。"
++
++msgid "COULD NOT SAVE THE PRESET"
++msgstr "無法儲存預設"
++
++msgid "DELETE A PRESET"
++msgstr "刪除預設"
++
++msgid "NO SAVED PRESETS"
++msgstr "沒有儲存的預設"
++
++msgid "DELETE THIS PRESET?"
++msgstr "刪除這個預設？"
++
++msgid "RESET TO ORIGINAL COLORS"
++msgstr "恢復原色"
++
++msgid "PRESET NAME"
++msgstr "預設名稱"
++
+ #~ msgid "FANART"
+ #~ msgstr "粉絲繪圖"
+ 

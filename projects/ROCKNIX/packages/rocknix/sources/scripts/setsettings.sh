@@ -140,6 +140,9 @@ declare -a NO_RUNAHEAD=(    atomiswave
                             sega32x
 )
 
+# Platforms whose games use the analog stick: left stick not mapped to the D-pad. psx is not
+# listed: most PS1 games are digital, and RetroArch stops the mapping by itself when a game
+# reads the stick (DualShock).
 declare -a NO_ANALOG=(  dreamcast
                         gc
                         n64
@@ -147,7 +150,6 @@ declare -a NO_ANALOG=(  dreamcast
                         ps2
                         psp
                         pspminis
-                        psx
                         wii
                         wonderswan
                         wonderswancolor
@@ -249,7 +251,7 @@ done
 function log() {
     if [ ${LOGGING} = "verbose" ]
     then
-        echo "$(printf '%(%c)T\n' -1): setsettings: $*" >> ${LOG_DIR}/${LOG_FILE} 2>&1
+        printf '%(%c)T: setsettings: %s\n' -1 "$*" >> ${LOG_DIR}/${LOG_FILE} 2>&1
     fi
 }
 
@@ -410,6 +412,21 @@ input_toggle_fast_forward_btn = "nul"
 input_rewind_axis = "${input_l2_axis}"
 input_rewind_btn = "nul"
 EOF
+            fi
+            ### A device quirk may ship its own hotkey layout (e.g. the stock OS layout).
+            ### Lines are "input_<name> = value" and may use the controller's input_*
+            ### variables sourced above; they replace the defaults written here.
+            local DEVICE_HOTKEYS="/usr/lib/autostart/quirks/devices/${QUIRK_DEVICE}/bin/retroarch-hotkeys.cfg"
+            if [ -e "${DEVICE_HOTKEYS}" ]
+            then
+                for HKEYSETTING in $(awk '/^input_/ {print $1}' "${DEVICE_HOTKEYS}")
+                do
+                    clear_setting "${HKEYSETTING}"
+                done
+                flush_settings
+                eval "cat <<EOF
+$(grep '^input_' "${DEVICE_HOTKEYS}")
+EOF" >>${RETROARCH_CONFIG}
             fi
             rm -f /tmp/"${MY_CONTROLLER}.cfg"
         fi
@@ -695,7 +712,9 @@ function set_rgascale() {
 function set_shader() {
     local SHADER="$(game_setting shaderset)"
     case ${SHADER} in
-        0|false|none)
+        # Unset ("default" in ES) counts as none: otherwise RetroArch gets --set-shader
+        # /tmp/shaders/ (the folder) and the picture is garbled until the shader is reloaded.
+        ""|0|false|none|default)
             add_setting "none" "video_shader_enable" "false"
         ;;
         *)
@@ -709,7 +728,9 @@ function set_shader() {
 function set_filter() {
     local FILTER="$(game_setting videofilter)"
     case ${FILTER} in
-        0|false|none)
+        # Unset counts as none: otherwise video_filter points at the filter directory and
+        # RetroArch loads every softfilter plugin on each launch, then fails to use it.
+        ""|0|false|none)
             add_setting "none" "video_filter" ""
         ;;
         *)

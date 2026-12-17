@@ -17,6 +17,11 @@ esac
 check_hardware_suspend_enabled() {
   local SUSPEND_MODE="$(get_setting system.suspendmode)"
 
+  # A device quirk may mask suspend outright (its suspend hangs the hardware).
+  if [[ "$(systemctl is-enabled suspend.target 2>/dev/null)" == masked* ]]; then
+    return 1
+  fi
+
   if [[ "${SUSPEND_MODE}" != "off" ]]; then
     return 0
   else

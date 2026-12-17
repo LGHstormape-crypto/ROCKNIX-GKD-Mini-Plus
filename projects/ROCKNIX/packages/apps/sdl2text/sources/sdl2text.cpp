@@ -133,6 +133,20 @@ std::vector<std::string> load_file_lines(const std::string& path) {
     return lines;
 }
 
+// A CJK font first, so guides (and the GKD hotkey help) in Chinese or Japanese are not
+// stripped of every character the Latin fallback cannot render. $SDL2TEXT_FONT overrides.
+std::string find_preferred_font() {
+    const char* env = std::getenv("SDL2TEXT_FONT");
+    if (env && *env && access(env, R_OK) == 0) return env;
+    const char* cjk[] = {
+        "/usr/share/fonts/truetype/noto-cjk/NotoSansCJKsc-Regular.otf",
+        "/usr/share/fonts/truetype/noto-cjk/NotoSansCJK-Regular.ttc"
+    };
+    for (auto f : cjk)
+        if (access(f, R_OK) == 0) return f;
+    return "";
+}
+
 std::string find_any_ttf_font() {
     const char* dirs[] = {
         "/usr/share/fonts/truetype/",
@@ -260,11 +274,19 @@ int main(int argc,char* argv[]) {
     if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER)!=0) { std::cerr << "SDL_Init error\n"; return 1; }
     if(TTF_Init()!=0) { std::cerr << "TTF_Init error\n"; SDL_Quit(); return 1; }
 
-    std::string fontPath=find_any_ttf_font();
+    std::string fontPath=find_preferred_font();
+    if(fontPath.empty()) fontPath=find_any_ttf_font();
     if(fontPath.empty()) { std::cout<<"No TTF font found\n"; TTF_Quit(); SDL_Quit(); return 1; }
 
     auto cfg=load_config();
-    FileConfig fcfg=cfg[textFile];
+    // Files never opened before start at $SDL2TEXT_FONTSIZE (default 40); D-pad left/right
+    // changes it and the size is remembered per file.
+    FileConfig fcfg;
+    if(const char* fs=std::getenv("SDL2TEXT_FONTSIZE")) {
+        int n=std::atoi(fs);
+        if(n>=8 && n<=200) fcfg.fontSize=n;
+    }
+    if(auto it=cfg.find(textFile); it!=cfg.end()) fcfg=it->second;
     int fontSize=fcfg.fontSize;
     auto loadFont=[&](int size)->TTF_Font* { TTF_Font* f=TTF_OpenFont(fontPath.c_str(),size); if(!f) std::cout<<"Failed to load font size "<<size<<"\n"; return f; };
     TTF_Font* font=loadFont(fontSize);

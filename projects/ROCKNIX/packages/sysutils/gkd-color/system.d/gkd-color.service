@@ -1,0 +1,15 @@
+[Unit]
+Description=GKD screen colour daemon
+After=sway.service
+
+[Service]
+Environment=XDG_RUNTIME_DIR=/var/run/0-runtime-dir
+Environment=WAYLAND_DISPLAY=wayland-1
+Environment=HOME=/storage
+ExecStartPre=-/usr/bin/gkd-color prepare
+ExecStart=/usr/bin/gkd-colord
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=rocknix.target

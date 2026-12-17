@@ -14,15 +14,32 @@ if [ ! -d "${SDL2TEXT_DIR}" ]; then
 fi
 
 if [ -n "${1}" ]; then
-  # Check if guide exists for this game and output to temp path
-  GAME_GUIDE_CHECK="${1%.*}.txt"
-  if [ -f "${GAME_GUIDE_CHECK}" ]; then
+  # Check if guide exists for this game and output to temp path. Without one, fall back to a
+  # _guide.txt in the game's folder, then to the device quirk's guide for the system
+  # (guides/<system>.txt, e.g. how to tune DOSBox for every DOS game).
+  SYSTEM="${1#/storage/roms/}"
+  SYSTEM="${SYSTEM%%/*}"
+  # Quirk guides follow the EmulationStation language: <system>.txt is Chinese,
+  # <system>.ja.txt Japanese, <system>.en.txt for every other language.
+  GUIDES="/usr/lib/autostart/quirks/devices/${QUIRK_DEVICE}/guides"
+  case "$(get_setting system.language)" in
+    zh*) LANG_GUIDE="" ;;
+    ja*) LANG_GUIDE="${GUIDES}/${SYSTEM}.ja.txt" ;;
+    *)   LANG_GUIDE="${GUIDES}/${SYSTEM}.en.txt" ;;
+  esac
+  rm -f "${GUIDE_PATH_FILE}"
+  for GAME_GUIDE_CHECK in "${1%.*}.txt" \
+                          "$(dirname "${1}")/_guide.txt" \
+                          ${LANG_GUIDE:+"${LANG_GUIDE}"} \
+                          "${GUIDES}/${SYSTEM}.txt"
+  do
+    if [ -f "${GAME_GUIDE_CHECK}" ]; then
 cat <<EOF >"${GUIDE_PATH_FILE}"
 ${GAME_GUIDE_CHECK}
 EOF
-  else
-    rm -f "${GUIDE_PATH_FILE}"
-  fi
+      break
+    fi
+  done
   exit 0
 fi
 
@@ -33,6 +50,8 @@ fi
 
 GAME_GUIDE_PATH="$(cat "${GUIDE_PATH_FILE}")"
 
-/usr/bin/sdl2text "${GAME_GUIDE_PATH}" >/dev/null 2>&1 &
+# Software rendering opens in under a second while a game fills the memory (GPU rendering
+# pages in libmali first); 24 px fits the 640x480 screens, D-pad left/right still resizes.
+SDL_RENDER_DRIVER=software SDL2TEXT_FONTSIZE=24 /usr/bin/sdl2text "${GAME_GUIDE_PATH}" >/dev/null 2>&1 &
 
 exit 0

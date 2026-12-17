@@ -19,6 +19,14 @@
     esac
 
     PARTITION_TABLE="gpt"
+
+  # 3 GB system partition to hold PocketMZ (rootfs.sqfs + beta-runtime.sqfs ~224 MB)
+    SYSTEM_SIZE=3072
+
+  # SquashFS: 128K blocks instead of the 1M zstd default. With 958 MB of RAM the page cache of a
+  # running game is small, and every 4K page fault on a library (libmali, ICU) re-decompressed a
+  # whole 1M block; 128K costs ~6% more image size.
+    SQUASHFS_COMPRESSION_OPTION="-Xcompression-level 19 -b 131072"
     HW_CPU="Rockchip RK3566"
 
   # Kernel target
@@ -73,7 +81,7 @@
     FIRMWARE="extra-firmware"
 
   # Additional packages to install
-    ADDITIONAL_PACKAGES="libmali"
+    ADDITIONAL_PACKAGES="libmali gkd-color"
     ADDITIONAL_PACKAGES_32BIT="libmali"
 
   # Debug tty path

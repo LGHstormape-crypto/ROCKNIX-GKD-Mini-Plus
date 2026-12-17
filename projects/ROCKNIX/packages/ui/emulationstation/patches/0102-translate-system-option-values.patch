@@ -1,0 +1,95 @@
+From: GKD Mini Plus port
+Subject: [PATCH] Translate governor, suspend mode and USB function values
+
+The CPU/GPU governor, suspend mode and USB gadget lists showed the raw
+kernel names (ondemand, powersave, mem, file_transfer...). Look them up
+in the catalog for display; the saved setting is unchanged.
+---
+--- a/es-app/src/guis/GuiMenu.cpp	2026-10-31 01:49:02.313530429 +0900
++++ b/es-app/src/guis/GuiMenu.cpp	2026-10-31 01:49:02.314212995 +0900
+@@ -119,6 +119,13 @@
+ #define fake_gettext_flatten_glow			pgettext("game_options", "FLATTEN-GLOW")
+ #define fake_gettext_rgascaling				pgettext("game_options", "RGA SCALING")
+ 
++// Values read from the system (governors, suspend modes, USB functions) are
++// shown through the catalog so they can be translated; the stored value stays as is.
++static std::string translatedValue(const std::string& value)
++{
++	return value.empty() ? value : _(value.c_str());
++}
++
+ #define fake_gettext_glvendor		_("VENDOR")
+ #define fake_gettext_glvrenderer	_("RENDERER")
+ #define fake_gettext_glversion		_("VERSION")
+@@ -2094,12 +2101,12 @@
+ 	bool cfound = false;
+ 	for (auto it = availableGovernors.begin(); it != availableGovernors.end(); it++)
+ 	{
+-		optionsGovernors->add((*it), (*it), selectedGovernors == (*it));
++		optionsGovernors->add(translatedValue(*it), (*it), selectedGovernors == (*it));
+ 		if (selectedGovernors == (*it))
+ 			cfound = true;
+ 	}
+ 	if (!cfound)
+-		optionsGovernors->add(selectedGovernors, selectedGovernors, true);
++		optionsGovernors->add(translatedValue(selectedGovernors), selectedGovernors, true);
+ 	s->addWithLabel(_("DEFAULT SCALING GOVERNOR"), optionsGovernors);
+ 	s->addSaveFunc([selectedGovernors, optionsGovernors]
+ 	{
+@@ -2122,7 +2129,7 @@
+ 	
+ 	for (auto it = availableGpuGovernors.begin(); it != availableGpuGovernors.end(); it++)
+ 	{
+-		optionsGpuGovernors->add((*it), (*it), selectedGpuGovernor == (*it));
++		optionsGpuGovernors->add(translatedValue(*it), (*it), selectedGpuGovernor == (*it));
+ 		if (selectedGpuGovernor == (*it))
+ 			selectedGpuGovernorFound = true;
+ 	}
+@@ -2259,12 +2266,12 @@
+ 	bool found = false;
+ 	for (auto it = availableSleepModes.begin(); it != availableSleepModes.end(); it++)
+ 	{
+-		optionsSleep->add((*it), (*it), selectedSleep == (*it));
++		optionsSleep->add(translatedValue(*it), (*it), selectedSleep == (*it));
+ 		if (selectedSleep == (*it))
+ 			found = true;
+ 	}
+ 	if (!found)
+-		optionsSleep->add(selectedSleep, selectedSleep, true);
++		optionsSleep->add(translatedValue(selectedSleep), selectedSleep, true);
+ 	s->addWithLabel(_("DEVICE SUSPEND MODE"), optionsSleep);
+ 	s->addSaveFunc([this, optionsSleep, selectedSleep]
+ 	{
+@@ -3194,12 +3201,12 @@
+ 	cfound = false;
+ 	for (auto it = availableGovernors.begin(); it != availableGovernors.end(); it++)
+ 	{
+-		optionsGovernors->add((*it), (*it), selectedGovernors == (*it));
++		optionsGovernors->add(translatedValue(*it), (*it), selectedGovernors == (*it));
+ 		if (selectedGovernors == (*it))
+ 			cfound = true;
+ 	}
+ 	if (!cfound)
+-		optionsGovernors->add(selectedGovernors, selectedGovernors, true);
++		optionsGovernors->add(translatedValue(selectedGovernors), selectedGovernors, true);
+ 
+ 	guiSystemOptions->addWithLabel(_("CPU SCALING GOVERNOR"), optionsGovernors);
+ 
+@@ -3223,7 +3230,7 @@
+ 	
+ 	for (auto it = availableGpuGovernors.begin(); it != availableGpuGovernors.end(); it++)
+ 	{
+-		optionsGpuGovernors->add((*it), (*it), selectedGpuGovernor == (*it));
++		optionsGpuGovernors->add(translatedValue(*it), (*it), selectedGpuGovernor == (*it));
+ 		if (selectedGpuGovernor == (*it))
+ 			selectedGpuGovernorFound = true;
+ 	}
+@@ -5729,7 +5736,7 @@
+ 
+ 	std::string a;
+ 	for(std::stringstream ss(Utils::Platform::GetShOutput(R"(/usr/bin/usbgadget --options)")); getline(ss, a, ' '); ) {
+-		optionsUSBGadget->add(a, a, a == selectedUSBGadget);
++		optionsUSBGadget->add(translatedValue(a), a, a == selectedUSBGadget);
+ 	}
+ 	s->addWithLabel(_("USB GADGET FUNCTION"), optionsUSBGadget);
+ 

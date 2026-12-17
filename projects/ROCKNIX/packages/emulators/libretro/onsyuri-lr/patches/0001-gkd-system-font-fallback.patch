@@ -1,0 +1,22 @@
+--- a/src/onsyuri/ONScripter.cpp
++++ b/src/onsyuri/ONScripter.cpp
+@@ -601,6 +601,19 @@
+             fclose(fp);
+         }
+ #endif
++#ifdef __LIBRETRO__
++        // gkd: no default.ttf in the game folder -> use the system CJK font
++        FILE *fp_gkd = ::fopen(font_file, "rb");
++        if (fp_gkd){
++            fclose(fp_gkd);
++        }
++        else{
++            const char *sys_font = "/usr/share/fonts/truetype/noto-cjk/NotoSansCJKsc-Regular.otf";
++            delete[] font_file;
++            font_file = new char[ strlen(sys_font) + 1 ];
++            strcpy( font_file, sys_font );
++        }
++#endif
+     }
+     
+     // ----------------------------------------

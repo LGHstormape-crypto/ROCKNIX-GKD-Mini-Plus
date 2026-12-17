@@ -1,0 +1,15 @@
+From: GKD Mini Plus port
+Subject: [PATCH] ComponentList: initialise mUpdateType
+
+mUpdateType was never set, so whether rows got update() ticks (needed for a held slider to
+repeat) depended on leftover heap memory. Default to UPDATE_WHEN_SELECTED like upstream ES.
+--- a/es-core/src/components/ComponentList.cpp
++++ b/es-core/src/components/ComponentList.cpp
+@@ -22,6 +22,7 @@
+ 	mFocused = false;
+ 	mOldCursor = -1; 
+ 	mReadOnly = false;
++	mUpdateType = ComponentListFlags::UpdateType::UPDATE_WHEN_SELECTED; // was left uninitialised: sliders held down did not repeat
+ 
+ 	mScrollbar.loadFromMenuTheme();	
+ }

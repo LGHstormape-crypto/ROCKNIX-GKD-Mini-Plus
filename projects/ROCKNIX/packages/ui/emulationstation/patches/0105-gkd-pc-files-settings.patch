@@ -1,0 +1,114 @@
+From: GKD Mini Plus port
+Subject: [PATCH] Network settings: PC files (OpenList) account
+
+Tools > PC files (gkd-pcfiles in the GKD Mini Plus quirk) mounts the PC's
+OpenList over WebDAV. Its address, user name and password are entered here with
+the on-screen keyboard (system.cfg pcfiles.host / .user / .pass), plus a
+connection test. Only shown when the quirk script exists.
+diff -ruN a/es-app/src/guis/GuiMenu.cpp b/es-app/src/guis/GuiMenu.cpp
+--- a/es-app/src/guis/GuiMenu.cpp	2026-11-17 23:02:51.937430278 +0900
++++ b/es-app/src/guis/GuiMenu.cpp	2026-11-17 23:03:12.123672395 +0900
+@@ -73,6 +73,9 @@
+ #include <memory>
+ #include <sstream>
+ #include <cstdio>
++#if !WIN32
++#include <sys/wait.h>
++#endif
+ #endif
+ 
+ #if WIN32
+@@ -5834,6 +5837,35 @@
+ 		SystemConf::getInstance()->set("zerotier.up", ztEnabled ? "1" : "0");
+ 	});
+ 
++#if !WIN32
++	// GKD Mini Plus: the PC's OpenList (WebDAV) for Tools > PC files. Shown only where the
++	// device quirk ships the gkd-pcfiles script; the values live in system.cfg (pcfiles.*).
++	static const char* GKD_PCFILES = "/usr/lib/autostart/quirks/devices/GameKiddy GKD Mini Plus/bin/gkd-pcfiles";
++	if (Utils::FileSystem::exists(GKD_PCFILES))
++	{
++		s->addGroup(_("PC FILES (OPENLIST)"));
++		s->addInputTextConfigRow(_("PC ADDRESS (EMPTY = SEARCH)"), "pcfiles.host", false);
++		s->addInputTextConfigRow(_("USERNAME"), "pcfiles.user", false);
++		s->addInputTextConfigRow(_("PASSWORD"), "pcfiles.pass", true);
++		s->addEntry(_("TEST CONNECTION TO THE PC"), false, [window]
++		{
++			SystemConf::getInstance()->saveSystemConf();
++			window->pushGui(new GuiLoading<int>(window, _("PLEASE WAIT"), [](auto gui)
++			{
++				int status = std::system((std::string("\"") + GKD_PCFILES + "\" --test >/dev/null 2>&1").c_str());
++				return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
++			},
++			[window](int rc)
++			{
++				std::string text = rc == 0 ? _("CONNECTED TO THE PC")
++					: rc == 2 ? _("THE PC ANSWERS, BUT THE USERNAME OR PASSWORD IS WRONG")
++					: _("PC NOT FOUND: IS IT ON, IS OPENLIST RUNNING, IS IT ON THE SAME NETWORK?");
++				window->pushGui(new GuiMsgBox(window, text, _("OK"), nullptr));
++			}));
++		});
++	}
++#endif
++
+ 	mWindow->pushGui(s);
+ }
+ 
+diff -ruN a/locale/lang/ja_JP/LC_MESSAGES/emulationstation2.po b/locale/lang/ja_JP/LC_MESSAGES/emulationstation2.po
+--- a/locale/lang/ja_JP/LC_MESSAGES/emulationstation2.po	2026-11-17 23:02:51.935430285 +0900
++++ b/locale/lang/ja_JP/LC_MESSAGES/emulationstation2.po	2026-11-17 23:03:12.127597461 +0900
+@@ -4015,6 +4015,25 @@
+ msgid_plural "%d seconds ago"
+ msgstr[0] "%d 秒前"
+ 
++
++msgid "PC FILES (OPENLIST)"
++msgstr "PCのファイル（OpenList）"
++
++msgid "PC ADDRESS (EMPTY = SEARCH)"
++msgstr "PCのアドレス（空欄＝自動検索）"
++
++msgid "TEST CONNECTION TO THE PC"
++msgstr "PCへの接続をテスト"
++
++msgid "CONNECTED TO THE PC"
++msgstr "PCに接続できました"
++
++msgid "THE PC ANSWERS, BUT THE USERNAME OR PASSWORD IS WRONG"
++msgstr "PCは見つかりましたが、ユーザー名かパスワードが違います"
++
++msgid "PC NOT FOUND: IS IT ON, IS OPENLIST RUNNING, IS IT ON THE SAME NETWORK?"
++msgstr "PCが見つかりません：PCの電源、OpenListの起動、同じネットワークかを確認してください"
++
+ #~ msgid "FANART"
+ #~ msgstr "ファンアート画像<fanart>"
+ 
+diff -ruN a/locale/lang/zh_TW/LC_MESSAGES/emulationstation2.po b/locale/lang/zh_TW/LC_MESSAGES/emulationstation2.po
+--- a/locale/lang/zh_TW/LC_MESSAGES/emulationstation2.po	2026-11-17 23:02:51.931430299 +0900
++++ b/locale/lang/zh_TW/LC_MESSAGES/emulationstation2.po	2026-11-17 23:03:12.126664424 +0900
+@@ -3976,6 +3976,25 @@
+ msgid_plural "%d seconds ago"
+ msgstr[0] "%d 幾秒前"
+ 
++
++msgid "PC FILES (OPENLIST)"
++msgstr "電腦檔案（OpenList）"
++
++msgid "PC ADDRESS (EMPTY = SEARCH)"
++msgstr "電腦位址（留空=自動尋找）"
++
++msgid "TEST CONNECTION TO THE PC"
++msgstr "測試連線電腦"
++
++msgid "CONNECTED TO THE PC"
++msgstr "已連上電腦"
++
++msgid "THE PC ANSWERS, BUT THE USERNAME OR PASSWORD IS WRONG"
++msgstr "找到電腦了，但使用者名稱或密碼不對"
++
++msgid "PC NOT FOUND: IS IT ON, IS OPENLIST RUNNING, IS IT ON THE SAME NETWORK?"
++msgstr "找不到電腦：請確認電腦開著、OpenList 在執行、和掌機在同一個網路"
++
+ #~ msgid "FANART"
+ #~ msgstr "粉絲繪圖"
+ 

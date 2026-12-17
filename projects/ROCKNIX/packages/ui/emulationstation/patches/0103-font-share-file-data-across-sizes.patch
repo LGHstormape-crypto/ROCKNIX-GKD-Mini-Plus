@@ -1,0 +1,41 @@
+From: GKD Mini Plus port
+Subject: [PATCH] font: share font file data across sizes on all platforms
+
+Only Windows/x86 kept one copy of each font file. Elsewhere every Font (one per size) read its
+own copy and dropped it on unload, so returning from a game read a 16 MB CJK fallback font once
+per size, usually from the SD card because the game had evicted the page cache (~0.8 s each cold).
+
+--- a/es-core/src/resources/Font.cpp	2026-10-31 20:26:11.741000049 +0900
++++ b/es-core/src/resources/Font.cpp	2026-10-31 20:26:11.755161504 +0900
+@@ -296,9 +296,10 @@
+ 	return paths;
+ }
+ 
+-#if defined(WIN32) || defined(X86) || defined(X86_64)
++// One copy of each font file for all sizes. Without it every Font (size) read its own copy of
++// the file and dropped it on each unload: a 16 MB CJK fallback was read again for every size
++// when returning from a game, from the SD card after the game had evicted the page cache.
+ static std::map<std::string, ResourceData> globalTTFCache;
+-#endif
+ 
+ FT_Face Font::getFaceForChar(unsigned int id)
+ {
+@@ -315,7 +316,6 @@
+ 			// otherwise, take from fallbackFonts
+ 			const std::string& path = (i == 0 ? mPath : fallbackFonts.at(i - 1));
+ 
+-#if defined(WIN32) || defined(X86) || defined(X86_64)
+ 			auto itCache = globalTTFCache.find(path);
+ 			if (itCache == globalTTFCache.cend())
+ 			{
+@@ -328,10 +328,6 @@
+ 				continue;
+ 
+ 			mFaceCache[i] = std::unique_ptr<FontFace>(new FontFace(std::move(itCache->second), mSize));
+-#else
+-			ResourceData data = ResourceManager::getInstance()->getFileData(path);
+-			mFaceCache[i] = std::unique_ptr<FontFace>(new FontFace(std::move(data), mSize));
+-#endif
+ 			fit = mFaceCache.find(i);
+ 		}
+ 

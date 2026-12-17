@@ -22,6 +22,15 @@ PKG_CMAKE_OPTS_TARGET+=" -DROCKNIX=1 \
 
 [ "${BATTERYPLUS_SUPPORT}" = "yes" ] && PKG_CMAKE_OPTS_TARGET+=" -DBATTERYPLUS=1"
 
+post_patch() {
+  # zh_CN: bring back the es_features option labels upstream marked obsolete
+  # and put the additional translations in front of the upstream catalog.
+  local PO=${PKG_BUILD}/locale/lang/zh_CN/LC_MESSAGES/emulationstation2.po
+  sed -i 's/^#~ //' ${PO}
+  msguniq --use-first ${PO} -o ${PO}
+  msgcat --use-first ${PKG_DIR}/locale/zh_CN.po ${PO} -o ${PO}
+}
+
 pre_configure_target() {
   for key in SCREENSCRAPER_DEV_LOGIN \
              GAMESDB_APIKEY \
@@ -60,6 +69,7 @@ makeinstall_target() {
   mkdir -p ${INSTALL}/usr/bin
     cp -a ${PKG_BUILD}/es_settings ${INSTALL}/usr/bin
     cp -a ${PKG_BUILD}/start_es.sh ${INSTALL}/usr/bin
+    chmod 0755 ${INSTALL}/usr/bin/start_es.sh
     cp -a ${PKG_BUILD}/serial_number_check ${INSTALL}/usr/bin
 
   mkdir -p ${INSTALL}/usr/bin
@@ -105,6 +115,26 @@ EOF
     SM4450|SM6115|SM8250|SM8550|SM8650) ;;
     *) xmlstarlet ed --inplace -d '//core[@name="armsx2-sa"]//feature[@name="vulkan driver"]' ${INSTALL}/usr/config/emulationstation/es_features.cfg ;;
   esac
+
+  if [ -f "${PKG_DIR}/gkd/es_features_pocketmz.cfg" ]; then
+    awk -v blk="${PKG_DIR}/gkd/es_features_pocketmz.cfg" '
+      BEGIN {
+        in_b=0
+        while ((getline line < blk) > 0) {
+          if (line ~ /<emulator name="pocketmz"/) in_b=1
+          if (in_b) { em = (em ? em "\n" : "") line }
+          if (in_b && line ~ /<\/emulator>/) break
+        }
+        close(blk)
+      }
+      /<emulator name="pocketmz"/ { skip=1; next }
+      skip && /<\/emulator>/ { skip=0; next }
+      skip { next }
+      /^<\/features>/ { if (em) print em }
+      { print }
+    ' ${INSTALL}/usr/config/emulationstation/es_features.cfg > ${INSTALL}/usr/config/emulationstation/es_features.cfg.tmp && \
+      mv -f ${INSTALL}/usr/config/emulationstation/es_features.cfg.tmp ${INSTALL}/usr/config/emulationstation/es_features.cfg
+  fi
 }
 
 

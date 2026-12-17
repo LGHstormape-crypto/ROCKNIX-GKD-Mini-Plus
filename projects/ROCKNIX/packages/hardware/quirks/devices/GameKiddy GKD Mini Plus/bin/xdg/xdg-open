@@ -1,0 +1,43 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: "open with default application" for the file manager started by
+# gkd-pcfiles (which puts this folder first in PATH; the system has no xdg-open). Videos, music and
+# pictures play in mpv with the usual gamepad keys (the same launcher as ES's media player, so
+# files on the PC mount stream while they play), text files open in the text viewer. Afterwards
+# the file manager gets the full screen back.
+
+. /etc/profile
+
+FILE="${1#file://}"
+[ -e "${FILE}" ] || exit 1
+
+case "$(echo "${FILE##*.}" | tr 'A-Z' 'a-z')" in
+  mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg|ts|m2ts|3gp|3g2|vob|divx|ogm|asf|f4v|rmvb|rm|\
+  mp3|flac|ogg|opus|m4a|aac|wav|wma|ape|wv|mka)
+    /usr/bin/start_mplayer.sh "${FILE}" >/dev/null 2>&1
+    ;;
+  jpg|jpeg|png|gif|webp|bmp)
+    # like start_mplayer.sh, but a picture stays until B / Start+Select closes it
+    set_kill set "mpv"
+    systemctl start mpv
+    /usr/bin/mpv --fullscreen --hwdec=auto-safe --input-gamepad=yes --input-ipc-server=/tmp/mpvsocket \
+      --image-display-duration=inf "${FILE}" >/dev/null 2>&1
+    systemctl stop mpv
+    ;;
+  txt|nfo|md|log|ini|cfg|conf|json|xml|csv|srt|ass)
+    SDL_RENDER_DRIVER=software SDL2TEXT_FONTSIZE=24 /usr/bin/sdl2text "${FILE}" >/dev/null 2>&1
+    ;;
+  *)
+    case "$(get_setting system.language)" in
+      zh*) MSG="不能直接打开这种文件" ;;
+      ja*) MSG="このファイルは開けません" ;;
+      *)   MSG="This kind of file cannot be opened here" ;;
+    esac
+    /usr/bin/mako-notify "${MSG}: ${FILE##*/}" -no-es >/dev/null 2>&1
+    exit 1
+    ;;
+esac
+
+set_kill set "commander"         # the quit hotkey closes the file manager again, not mpv
+swaymsg '[app_id="commander"] fullscreen enable, focus' >/dev/null 2>&1
+exit 0

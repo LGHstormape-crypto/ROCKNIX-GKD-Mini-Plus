@@ -1,0 +1,62 @@
+From: GKD port
+Subject: [PATCH] rocknix-joypad: park and reprogram the rumble PWM across suspend
+
+---
+--- a/rocknix-joypad.c	2026-11-01 18:34:29.415426872 +0900
++++ b/rocknix-joypad.c	2026-11-01 18:34:29.428572941 +0900
+@@ -897,6 +897,47 @@
+ 	pinctrl_pm_select_sleep_state(&pdev->dev);
+ }
+ 
++/*
++ * Deep suspend powers the PWM block down: the motor pin rests on its pulled-down
++ * "sleep" GPIO state meanwhile, and the PWM is disabled then re-enabled at
++ * resume so the hardware is programmed again (the core would skip applying
++ * the unchanged enabled/0% state, leaving a reset PWM driving the motor).
++ */
++static int joypad_suspend(struct device *dev)
++{
++	struct joypad *joypad = dev_get_drvdata(dev);
++
++	if (!joypad || !joypad->has_rumble)
++		return 0;
++
++	cancel_work_sync(&joypad->play_work);
++	mutex_lock(&joypad->lock);
++	joypad_rumble_apply(joypad, 0);
++	mutex_unlock(&joypad->lock);
++	pinctrl_pm_select_sleep_state(dev);
++	return 0;
++}
++
++static int joypad_resume(struct device *dev)
++{
++	struct joypad *joypad = dev_get_drvdata(dev);
++	struct pwm_state state;
++
++	if (!joypad || !joypad->has_rumble)
++		return 0;
++
++	mutex_lock(&joypad->lock);
++	pwm_get_state(joypad->pwm, &state);
++	state.enabled = false;
++	pwm_apply_might_sleep(joypad->pwm, &state);
++	joypad_rumble_apply(joypad, 0);
++	mutex_unlock(&joypad->lock);
++	pinctrl_pm_select_default_state(dev);
++	return 0;
++}
++
++static DEFINE_SIMPLE_DEV_PM_OPS(joypad_pm_ops, joypad_suspend, joypad_resume);
++
+ /*----------------------------------------------------------------------------*/
+ static const struct of_device_id joypad_of_match[] = {
+ 	{ .compatible = "rocknix-joypad", },
+@@ -912,6 +953,7 @@
+ 	.driver = {
+ 		.name = DRV_NAME,
+ 		.of_match_table = of_match_ptr(joypad_of_match),
++		.pm = pm_sleep_ptr(&joypad_pm_ops),
+ 	},
+ };
+ 

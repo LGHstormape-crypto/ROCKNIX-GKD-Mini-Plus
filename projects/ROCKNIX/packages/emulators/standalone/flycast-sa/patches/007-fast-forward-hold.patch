@@ -1,0 +1,23 @@
+From: GKD port
+Subject: [PATCH] Fast forward runs while its key is held
+
+GKD Mini Plus hotkeys follow RetroArch: F2 + R1 held = fast forward, released = normal
+speed. Releasing the key always ends fast forward, also when the GUI opened meanwhile.
+---
+diff -ruN a/core/input/gamepad_device.cpp b/core/input/gamepad_device.cpp
+--- a/core/input/gamepad_device.cpp	2026-11-08 01:57:17.809712900 +0900
++++ b/core/input/gamepad_device.cpp	2026-11-08 01:57:30.681096500 +0900
+@@ -112,8 +112,11 @@
+ 				gui_togglePause();
+ 			break;
+ 		case EMU_BTN_FFORWARD:
+-			if (pressed && !gui_is_open())
+-				settings.input.fastForwardMode = !settings.input.fastForwardMode && !settings.network.online && !settings.naomi.multiboard;
++			// GKD port: fast forward while held (F2 + R1, as RetroArch's hold key), not a toggle.
++			if (!pressed)
++				settings.input.fastForwardMode = false;
++			else if (!gui_is_open())
++				settings.input.fastForwardMode = !settings.network.online && !settings.naomi.multiboard;
+ 			break;
+ 		case EMU_BTN_LOADSTATE:
+ 			if (pressed)

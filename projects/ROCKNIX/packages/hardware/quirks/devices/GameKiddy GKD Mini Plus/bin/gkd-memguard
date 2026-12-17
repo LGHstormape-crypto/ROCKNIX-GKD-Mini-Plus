@@ -1,0 +1,42 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: close the game before the 1 GB of RAM runs out. When an emulator needs
+# more memory than there is (e.g. MAME on IGS PGM2), the system thrashes and freezes: no OOM kill,
+# no SSH, only a power-key reset helps. Every second: if available memory plus free swap (zram, see
+# rocknix-memory-manager) drops below MIN_KB, or the kernel reports the system stalled on memory
+# ("full" pressure) for 3 checks in a row, kill the emulator using the most memory; ES comes back.
+# Besides the emulators listed below, any program started from the games card counts (its
+# executable lies under /storage/roms or /storage/games-*): OldBits games (e.g. ngb, Ninja
+# Gaiden Black asked for 1.4 GB and froze the handheld twice) and ports that ship their own binary.
+# Started as a service by 090-services; logs to the journal (gkd-memguard).
+
+MIN_KB=${GKD_MEMGUARD_MIN_KB:-49152}          # 48 MB
+STALL=${GKD_MEMGUARD_STALL:-40}               # % of time all tasks stalled on memory (avg10)
+EMULATORS='retroarch|flycast|ppsspp|drastic|duckstation|mupen64plus|melonds|yabasanshiro|aethersx2|dolphin-emu|java|gzdoom|scummvm|amiberry|mednafen|openbor|easyrpg|wiliwili'
+
+biggest() {
+  for p in /proc/[0-9]*; do
+    c=$(cat $p/comm 2>/dev/null) || continue
+    if ! echo "$c" | grep -q -i -x -E "(${EMULATORS})[a-z0-9_.-]*"; then
+      case "$(readlink $p/exe 2>/dev/null)" in
+        /storage/roms/*|/storage/games-*) ;;
+        *) continue ;;
+      esac
+    fi
+    awk -v pid="${p#/proc/}" -v c="$c" '/^VmRSS/ {print $2, pid, c}' $p/status 2>/dev/null
+  done | sort -n -r | head -1
+}
+
+hits=0
+while sleep 1; do
+  left=$(awk '/^MemAvailable:/ {a=$2} /^SwapFree:/ {s=$2} END {print a + s}' /proc/meminfo)
+  full=$(awk '/^full/ {sub("avg10=", "", $2); printf "%d", $2}' /proc/pressure/memory 2>/dev/null)
+  if [ "${full:-0}" -ge "${STALL}" ]; then hits=$((hits + 1)); else hits=0; fi
+  [ "${left}" -lt "${MIN_KB}" ] || [ "${hits}" -ge 3 ] || continue
+  set -- $(biggest)
+  [ -n "$2" ] || { hits=0; continue; }
+  logger -t gkd-memguard "memory almost gone (available+swap ${left} kB, stall ${full}%): killing $3 (pid $2, ${1} kB)"
+  kill -9 "$2"
+  hits=0
+  sleep 5
+done

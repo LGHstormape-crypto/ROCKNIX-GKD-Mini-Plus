@@ -70,7 +70,7 @@ PKG_MESON_OPTS_TARGET="--libdir=/usr/lib \
                        -Dtimedated=true \
                        -Dtimesyncd=true \
                        -Dfirstboot=false \
-                       -Drandomseed=false \
+                       -Drandomseed=true \
                        -Dbacklight=false \
                        -Dvconsole=false \
                        -Dquotacheck=false \
@@ -157,6 +157,15 @@ post_makeinstall_target() {
 
   # adjust systemd-hwdb-update (we have read-only /etc).
   sed '/^ConditionNeedsUpdate=.*$/d' -i ${INSTALL}/usr/lib/systemd/system/systemd-hwdb-update.service
+
+  # hwdb.bin is rebuilt into /run on every boot: drop the large vendor/model name databases
+  # (only used for display names) so the rebuild takes ~0.1s instead of ~2s and ~300KB of RAM
+  # instead of ~12MB. 20-joypad, 20-dmi-id and 20-net-ifname set real properties and stay.
+  for hwdb in 20-pci-vendor-model 20-pci-classes 20-usb-vendor-model 20-usb-classes 20-OUI \
+              20-acpi-vendor 20-bluetooth-vendor-product 20-sdio-vendor-model 20-sdio-classes \
+              20-vmbus-class 80-ieee1394-unit-function; do
+    safe_remove ${INSTALL}/usr/lib/udev/hwdb.d/${hwdb}.hwdb
+  done
 
   # remove nspawn
   safe_remove ${INSTALL}/usr/bin/systemd-nspawn

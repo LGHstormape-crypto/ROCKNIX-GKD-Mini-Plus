@@ -1,0 +1,120 @@
+#!/usr/bin/python3
+# GKD Mini Plus: things that follow the EmulationStation language (system.language). Changing the
+# language in ES quits it and systemd starts it again; this runs right before every ES start
+# (ExecStartPre drop-in from 090-services), after ES saved its gamelists, so its edits are read.
+# - Tools list: name and description of the entries added by this port (the modules gamelist
+#   is shipped in Chinese and has no per-language fields).
+# - RetroArch menu language (060-retroarch_language), unless a game is running.
+# The help texts (gkd-help, game-guides-tool) and gkd-speaker pick their language themselves.
+import html
+import os
+import re
+import subprocess
+
+SYSTEM_CFG = '/storage/.config/system/configs/system.cfg'
+TOOLS = '/storage/.config/modules/gamelist.xml'
+QUIRK = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+
+ENTRIES = {
+    './Start wiliwili.sh': {
+        'zh': ('wiliwili（B 站）',
+               '第三方 B 站客户端：推荐、热门、直播、番剧、搜索、弹幕。登录：左边“我的” → 点击登录，'
+               '用手机 B 站 App 扫码。A 确定，B 返回，Select 设置（界面缩放在“其他设置”），'
+               '看视频时 Start 选清晰度。F1 + L3 关屏只听声音，再按一次亮屏。'
+               'L1 + Select + Start 强制退出。'),
+        'ja': ('wiliwili（ビリビリ動画）',
+               'サードパーティ製のビリビリ動画クライアント：おすすめ、人気、ライブ、アニメ、検索、弾幕コメント。'
+               'ログイン：左のマイページ → ログインを選び、スマホのビリビリアプリで QR コードを読み取る。'
+               'A 決定、B 戻る、Select 設定（画面の拡大率は「その他の設定」）、動画再生中の Start で画質。'
+               'F1 + L3 で画面オフにして音だけ、もう一度押すと画面オン。L1 + Select + Start で強制終了。'),
+        'en': ('wiliwili (Bilibili)',
+               'Third-party Bilibili client: recommended, popular, live, anime, search, bullet comments. '
+               'Log in: the profile tab on the left -> Log in, then scan the QR code with the Bilibili '
+               'phone app. A: OK, B: back, Select: settings (UI scale is under "Other settings"), '
+               'Start while watching: video quality. F1 + L3: screen off with sound only, again to turn '
+               'it on. L1 + Select + Start: force quit.'),
+    },
+    './Start PC Files.sh': {
+        'zh': ('电脑文件（OpenList）',
+               '通过 WiFi 打开电脑上 OpenList 共享的文件：左边是电脑，右边是游戏卡，可以把游戏、视频复制到掌机，'
+               '视频、音乐点“打开”直接在线播放。账号在 开始菜单 → 网络设置 → 电脑文件（OpenList）里填，'
+               '电脑地址留空会自动搜索局域网。退出后自动刷新游戏列表。'),
+        'ja': ('PCのファイル（OpenList）',
+               'WiFi で PC の OpenList が共有するファイルを開く：左が PC、右がゲームカード。ゲームや動画を本体へコピー、'
+               '動画・音楽は「開く」でそのままストリーミング再生。アカウントはメインメニュー → ネットワーク設定 → '
+               'PCのファイル（OpenList）で入力（PC のアドレスは空欄なら自動検索）。終了するとゲームリストを更新。'),
+        'en': ('PC files (OpenList)',
+               'Open the files the PC shares with OpenList over WiFi: the PC on the left, the games card on '
+               'the right. Copy games and videos over, or "open" a video or song to stream it. Enter the '
+               'account in Main menu > Network settings > PC files (OpenList); leave the PC address empty '
+               'to search the network. The game lists are refreshed on exit.'),
+    },
+    './PocketMZ.sh': {
+        'zh': ('PocketMZ（RPG Maker 游戏）',
+               'RPG Maker MV/MZ 游戏选择界面：读 /storage/roms/rpgmaker（子文件夹就是分类），选中直接开始，'
+               '退出游戏回到界面，B 返回。第一次使用时自动从 roms/ports/PocketMZ/ 或 downloads/ 里的 '
+               'pocketmz.tar 安装运行环境。游戏中 Select + R1 打开 PocketMZ 菜单。'),
+        'ja': ('PocketMZ（RPG Maker ゲーム）',
+               'RPG Maker MV/MZ のゲーム選択画面：/storage/roms/rpgmaker を読む（サブフォルダが分類）。選ぶと'
+               'そのまま開始、ゲーム終了で画面に戻り、B で戻る。初回は roms/ports/PocketMZ/ か downloads/ の '
+               'pocketmz.tar から実行環境を自動インストール。ゲーム中 Select + R1 で PocketMZ メニュー。'),
+        'en': ('PocketMZ (RPG Maker games)',
+               'RPG Maker MV/MZ game menu: reads /storage/roms/rpgmaker (subfolders are categories); pick a '
+               'game to start it, quitting returns to the menu, B goes back. On first use the runtime is '
+               'installed from pocketmz.tar in roms/ports/PocketMZ/ or downloads/. In a game, Select + R1 '
+               'opens the PocketMZ menu.'),
+    },
+}
+
+
+def language():
+    lang = ''
+    try:
+        with open(SYSTEM_CFG, encoding='utf-8', errors='replace') as cfg:
+            for line in cfg:
+                if line.startswith('system.language='):
+                    lang = line.split('=', 1)[1].strip()
+    except OSError:
+        pass
+    return lang[:2] if lang[:2] in ('zh', 'ja') else 'en'
+
+
+def set_tag(block, tag, text):
+    new = '<%s>%s</%s>' % (tag, html.escape(text, quote=False), tag)
+    pattern = re.compile(r'<%s>.*?</%s>' % (tag, tag), re.S)
+    if pattern.search(block):
+        return pattern.sub(lambda m: new, block, count=1)
+    return block
+
+
+def sync_tools(lang):
+    try:
+        with open(TOOLS, encoding='utf-8') as f:
+            text = f.read()
+    except OSError:
+        return
+    out = text
+    for path, names in ENTRIES.items():
+        name, desc = names[lang]
+        def fix(m):
+            block = set_tag(m.group(0), 'name', name)
+            return set_tag(block, 'desc', desc)
+        out = re.sub(r'<game>(?:(?!</game>).)*?<path>%s</path>.*?</game>' % re.escape(path),
+                     fix, out, flags=re.S)
+    if out != text:
+        tmp = TOOLS + '.gkd-tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
+            f.write(out)
+        os.replace(tmp, TOOLS)
+
+
+def sync_retroarch():
+    if subprocess.run(['pgrep', '-x', 'retroarch'], stdout=subprocess.DEVNULL).returncode == 0:
+        return      # it writes retroarch.cfg on exit; the next ES start or boot catches up
+    subprocess.run(['/bin/sh', os.path.join(QUIRK, '060-retroarch_language')],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+lang = language()
+sync_tools(lang)
+sync_retroarch()

@@ -53,6 +53,12 @@ elif [ "${CON}" = "standard" ]; then
 else
     cp ${SHARE}/default.ini ${TMP}/InputAutoCfg.ini
 fi
+# GKD: this game's own button mapping (written by the GKD manager, which looks for
+# "mupen64plus/keymaps" in this script to know it is supported)
+GAMEKEYS="${GAMEDATA}/keymaps/${GAME}.ini"
+if [ -s "${GAMEKEYS}" ]; then
+    cp "${GAMEKEYS}" ${TMP}/InputAutoCfg.ini
+fi
 if [ $(echo $1 | grep -i .zip | wc -l) -eq 1 ]; then
     # Unzip the game ROM if needed
     unzip -q -o "$1" -d ${TMP}

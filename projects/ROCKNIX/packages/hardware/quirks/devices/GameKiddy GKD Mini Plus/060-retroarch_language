@@ -1,0 +1,39 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: RetroArch menu in the EmulationStation language (Chinese needs a CJK
+# font: ozone and the notifications look for pkg/chinese-fallback-font.ttf and pkg/osd-font.ttf
+# in the assets directory, the on-screen messages use video_font_path).
+
+. /etc/profile
+
+RACONF="/storage/.config/retroarch/retroarch.cfg"
+FONT="/usr/share/fonts/truetype/noto-cjk/NotoSansCJKsc-Regular.otf"
+[ -f "${RACONF}" ] || exit 0
+
+case "$(get_setting system.language)" in
+  zh_CN*) LANG_ID=12 ;;
+  zh_TW*|zh_HK*) LANG_ID=11 ;;
+  ja_*) LANG_ID=1 ;;
+  *) LANG_ID=0 ;;
+esac
+
+# The assets directory is an overlay on /tmp/assets: write through it once it is mounted.
+ASSETS=/storage/assets
+mountpoint -q /tmp/assets && ASSETS=/tmp/assets
+mkdir -p "${ASSETS}/pkg"
+for NAME in chinese-fallback-font.ttf osd-font.ttf
+do
+  [ -e "${ASSETS}/pkg/${NAME}" ] || ln -sf "${FONT}" "${ASSETS}/pkg/${NAME}"
+done
+
+set_ra() {
+  if grep -q "^${1} = " "${RACONF}"
+  then
+    sed -i "s#^${1} = .*#${1} = \"${2}\"#" "${RACONF}"
+  else
+    echo "${1} = \"${2}\"" >>"${RACONF}"
+  fi
+}
+set_ra user_language "${LANG_ID}"
+set_ra xmb_font "${FONT}"
+set_ra video_font_path "${FONT}"

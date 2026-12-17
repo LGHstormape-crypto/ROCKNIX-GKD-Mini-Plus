@@ -1,0 +1,184 @@
+From: GKD Mini Plus port
+Subject: [PATCH] rocknix-joypad: stick dead zone and centre at run time (sysfs deadzone, recalibrate)
+
+The sticks' centres were taken from one ADC read when the device is opened at boot, and the
+dead zone came only from the device tree. The GKD Mini Plus sticks do not come back to the
+same rest point (seen up to ~170 of 1800 off), so a stick seems pushed all the time.
+- the centre is the mean of 8 reads
+- /sys/devices/platform/<joypad>/deadzone [rw]: radial dead zone in ADC units
+- /sys/devices/platform/<joypad>/recalibrate [rw]: write 1 to take the rest positions
+  again (a stick more than a quarter of its travel off the middle keeps its old centre);
+  read gives the centres in use
+
+diff --git a/rocknix-joypad.c b/rocknix-joypad.c
+index dbead20..2e5485d 100644
+--- a/rocknix-joypad.c
++++ b/rocknix-joypad.c
+@@ -363,9 +363,108 @@ static ssize_t tate_store(struct device *dev,
+ }
+ static DEVICE_ATTR_RW(tate);
+ 
++/* A stick's rest position: the mean of several reads, so one noisy sample does not set it */
++#define ADC_CAL_SAMPLES	8
++
++static int joypad_adc_center(struct joypad *joypad, struct bt_adc *adc)
++{
++	int i, value, sum = 0;
++
++	for (i = 0; i < ADC_CAL_SAMPLES; i++) {
++		value = joypad_adc_read(joypad, adc);
++		if (!value)
++			return 0;
++		sum += value;
++	}
++	return sum / ADC_CAL_SAMPLES;
++}
++
++/*
++ * /sys/devices/platform/<joypad>/deadzone [rw]
++ * Radial dead zone of the sticks in ADC units (starts as button-adc-deadzone).
++ */
++static ssize_t deadzone_show(struct device *dev,
++			     struct device_attribute *attr, char *buf)
++{
++	struct joypad *joypad = dev_get_drvdata(dev);
++
++	return sysfs_emit(buf, "%d\n", READ_ONCE(joypad->bt_adc_deadzone));
++}
++
++static ssize_t deadzone_store(struct device *dev,
++			      struct device_attribute *attr,
++			      const char *buf, size_t count)
++{
++	struct joypad *joypad = dev_get_drvdata(dev);
++	unsigned int deadzone;
++
++	if (kstrtouint(buf, 0, &deadzone))
++		return -EINVAL;
++	if (!joypad->chan_count || deadzone >= joypad->adcs[0].max / 2)
++		return -EINVAL;
++
++	WRITE_ONCE(joypad->bt_adc_deadzone, deadzone);
++	return count;
++}
++static DEVICE_ATTR_RW(deadzone);
++
++/*
++ * /sys/devices/platform/<joypad>/recalibrate [rw]
++ * Writing 1 takes the sticks' rest positions again (the centres are otherwise only taken
++ * when the device is opened at boot). A stick that reads more than a quarter of its travel
++ * away from the middle is being pushed: its old centre is kept. Reading gives the centres.
++ */
++static ssize_t recalibrate_show(struct device *dev,
++				struct device_attribute *attr, char *buf)
++{
++	struct joypad *joypad = dev_get_drvdata(dev);
++	int nbtn, len = 0;
++
++	for (nbtn = 0; nbtn < joypad->chan_count; nbtn++)
++		len += sysfs_emit_at(buf, len, "%s%d", nbtn ? " " : "",
++				     READ_ONCE(joypad->adcs[nbtn].cal));
++	len += sysfs_emit_at(buf, len, "\n");
++	return len;
++}
++
++static ssize_t recalibrate_store(struct device *dev,
++				 struct device_attribute *attr,
++				 const char *buf, size_t count)
++{
++	struct joypad *joypad = dev_get_drvdata(dev);
++	bool go;
++	int nbtn;
++
++	if (kstrtobool(buf, &go))
++		return -EINVAL;
++	if (!go)
++		return count;
++
++	for (nbtn = 0; nbtn + 1 < joypad->chan_count; nbtn += 2) {
++		struct bt_adc *adcx = &joypad->adcs[nbtn];
++		struct bt_adc *adcy = &joypad->adcs[nbtn + 1];
++		/* reads are 0 .. 2 * max, so the mechanical middle is max */
++		int x = joypad_adc_center(joypad, adcx);
++		int y = joypad_adc_center(joypad, adcy);
++
++		if (!x || !y || abs(x - adcx->max) > adcx->max / 4 ||
++		    abs(y - adcy->max) > adcy->max / 4) {
++			dev_info(joypad->dev, "recalibrate: adc[%d] adc[%d] off centre (%d, %d), kept\n",
++				 nbtn, nbtn + 1, x, y);
++			continue;
++		}
++		WRITE_ONCE(adcx->cal, x);
++		WRITE_ONCE(adcy->cal, y);
++	}
++	return count;
++}
++static DEVICE_ATTR_RW(recalibrate);
++
+ static struct attribute *joypad_attrs[] = {
+ 	&dev_attr_stick_dpad.attr,
+ 	&dev_attr_tate.attr,
++	&dev_attr_deadzone.attr,
++	&dev_attr_recalibrate.attr,
+ 	NULL,
+ };
+ 
+@@ -442,6 +541,7 @@ static void joypad_gpio_check(struct input_polled_dev *poll_dev)
+ static void joypad_adc_check(struct input_polled_dev *poll_dev)
+ {
+ 	struct joypad *joypad = poll_dev->private;
++	int deadzone = READ_ONCE(joypad->bt_adc_deadzone);
+ 	int nbtn;
+ 	int mag;
+ 
+@@ -457,7 +557,7 @@ static void joypad_adc_check(struct input_polled_dev *poll_dev)
+ 			dev_err(joypad->dev, "saradc channels[%d]!\n", nbtn);
+ 			continue;
+ 		}
+-		adcx->value = adcx->value - adcx->cal;
++		adcx->value = adcx->value - READ_ONCE(adcx->cal);
+ 
+ 		/* Read second joystick axis */
+ 		adcy->value = joypad_adc_read(joypad, adcy);
+@@ -465,21 +565,21 @@ static void joypad_adc_check(struct input_polled_dev *poll_dev)
+ 			dev_err(joypad->dev, "saradc channels[%d]!\n", nbtn + 1);
+ 			continue;
+ 		}
+-		adcy->value = adcy->value - adcy->cal;
++		adcy->value = adcy->value - READ_ONCE(adcy->cal);
+ 
+ 		/* Scaled Radial Deadzone */
+ 		/* https://web.archive.org/web/20190129113357/http://www.third-helix.com/2013/04/12/doing-thumbstick-dead-zones-right.html */
+ 		mag = int_sqrt((adcx->value * adcx->value) + (adcy->value * adcy->value));
+-		if (joypad->bt_adc_deadzone) {
+-			if (mag <= joypad->bt_adc_deadzone) {
++		if (deadzone) {
++			if (mag <= deadzone) {
+ 				adcx->value = 0;
+ 				adcy->value = 0;
+ 			}
+ 			else {
+ 				/* Assumes adcx->max == -adcx->min == adcy->max == -adcy->min */
+ 				/* Order of operations is critical to avoid integer overflow */
+-				adcx->value = (((adcx->max * adcx->value) / mag) * (mag - joypad->bt_adc_deadzone)) / (adcx->max - joypad->bt_adc_deadzone);
+-				adcy->value = (((adcy->max * adcy->value) / mag) * (mag - joypad->bt_adc_deadzone)) / (adcy->max - joypad->bt_adc_deadzone);
++				adcx->value = (((adcx->max * adcx->value) / mag) * (mag - deadzone)) / (adcx->max - deadzone);
++				adcy->value = (((adcy->max * adcy->value) / mag) * (mag - deadzone)) / (adcy->max - deadzone);
+ 			}
+ 		}
+ 
+@@ -563,12 +663,12 @@ static void joypad_open(struct input_polled_dev *poll_dev)
+ 	for (nbtn = 0; nbtn < joypad->chan_count; nbtn++) {
+ 		struct bt_adc *adc = &joypad->adcs[nbtn];
+ 
+-		adc->value = joypad_adc_read(joypad, adc);
++		adc->value = joypad_adc_center(joypad, adc);
+ 		if (!adc->value) {
+ 			dev_err(joypad->dev, "saradc channels[%d]!\n", nbtn);
+ 			continue;
+ 		}
+-		adc->cal = adc->value;
++		WRITE_ONCE(adc->cal, adc->value);
+ 		dev_info(joypad->dev, "adc[%d] adc->cal = %d\n", nbtn, adc->cal);
+ 	}
+ 	/* buttons status sync */

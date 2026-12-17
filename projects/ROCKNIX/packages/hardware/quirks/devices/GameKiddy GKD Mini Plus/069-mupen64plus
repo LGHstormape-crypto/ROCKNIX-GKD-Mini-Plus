@@ -1,0 +1,39 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: mupen64plus hotkeys as in RetroArch (F2 held = hotkey, bin/retroarch-hotkeys.cfg).
+# [CoreEvents] "Joy Mapping" combos, "J0B10/B9" = F2 + Start. Raw pad buttons as in 068-flycast:
+# B 0, A 1, X 2, L1 4, R1 5, Select 8, Start 9, F2 10, L3 11, R3 12, up/down/right 13/14/16.
+# mupen64plus-sa-input-sdl patch 001 gives the N64 no buttons while F2 (M64P_HOTKEY_BUTTON) is
+# held. mupen64plus has no menu (F2 + F1), no slow motion (F2 + L1), no FPS key (F2 + Y), the
+# slot only goes up (F2 + right) and fast forward runs while F2 + R1 is held.
+# start_mupen64plus.sh copies /storage/.config/mupen64plus/mupen64plus.cfg for each game, so the
+# hotkeys are set there once (gkd.defaults.mupen64plus-hotkeys); later changes there are kept.
+
+. /etc/profile.d/001-functions
+
+cat >/storage/.config/profile.d/069-mupen64plus <<EOT
+export M64P_HOTKEY_BUTTON=10
+EOT
+
+[ "$(get_setting gkd.defaults.mupen64plus-hotkeys)" = "1" ] && exit 0
+
+CONF="/storage/.config/mupen64plus"
+mkdir -p "${CONF}"
+[ -f "${CONF}/mupen64plus.cfg" ] || cp /usr/local/share/mupen64plus/mupen64plus.cfg* "${CONF}"
+
+set_map() {
+  sed -i "s|^Joy Mapping $1 = .*|Joy Mapping $1 = \"$2\"|" "${CONF}/mupen64plus.cfg"
+}
+set_map "Stop" "J0B10/B9"
+set_map "Reset" "J0B10/B8"
+set_map "Save State" "J0B10/B11"
+set_map "Load State" "J0B10/B12"
+set_map "Increment Slot" "J0B10/B16"
+set_map "Fast Forward" "J0B10/B5"
+set_map "Pause" "J0B10/B1"
+set_map "Screenshot" "J0B10/B2"
+set_map "Increase Volume" "J0B10/B13"
+set_map "Decrease Volume" "J0B10/B14"
+set_map "Gameshark" ""
+
+set_setting gkd.defaults.mupen64plus-hotkeys 1

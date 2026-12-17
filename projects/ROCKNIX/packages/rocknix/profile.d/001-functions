@@ -22,59 +22,31 @@ function log() {
   MESSAGE=${*#${1}}
   MESSAGE=${MESSAGE# }
   logger -t ${SOURCE} "${MESSAGE}"
-  echo "$(date) ${SOURCE}: ${MESSAGE}" >>/var/log/messages
+  printf '%(%a %b %e %H:%M:%S %Z %Y)T %s\n' -1 "${SOURCE}: ${MESSAGE}" >>/var/log/messages
 }
 
 function get_setting() {
-  if [ -n "${3}" ]
-  then
-    ### Test to see if we have a game setting.
-    VAR="$2\[\"$(echo ${3} | sed -E "s~'~\\\x27~g"';s~[()&]~\\&~g')\"\]\.$1"
-    OUTPUT=$(awk 'BEGIN {FS="="} /^'"${VAR}"'/ {print $NF}' ${J_CONF})
-    if [ ! -z "${OUTPUT}" ]
-    then
-      echo ${OUTPUT}
-      return
-    else
-      ### If not, check to see if we have a system setting.
-      LOCAL=$(awk -F: '/^'"${2}.${1}"'=/ { st = index($0,"=");print substr($0,st+1);exit}' ${J_CONF})
-      if [ ! -z "${LOCAL}" ]
-      then
-        echo ${LOCAL}
-        return
-      fi
-    fi
-  fi
-
-  if [ -z "${3}" ] && [ -n "${2}" ]
-  then
-    ### Check to see if we have a global setting.
-    LOCAL=$(awk -F: '/^'"${2}.${1}"'=/ {  st = index($0,"=");print substr($0,st+1);exit}' ${J_CONF})
-    if [ ! -z "${LOCAL}" ]
-    then
-      echo ${LOCAL}
-      return
-    fi
-  fi
-
-  ### Check to see if we have a "system." global setting.
-  SYSTEM=$(awk -F: '/^system.'"${1}"='/ { st = index($0,"=");print substr($0,st+1);exit}' ${J_CONF})
-  if [ -n "${SYSTEM}" ]
-  then
-    echo ${SYSTEM}
-    return
-  fi
-
-  ### Check to see if we have a "global." global setting."
-  LOCAL=$(awk -F: '/^'"${1}"='/ { st = index($0,"=");print substr($0,st+1);exit}' ${J_CONF})
-  if [ -z "${LOCAL}" ]
-  then
-    awk -F: '/^global.'"${1}"='/ { st = index($0,"=");print substr($0,st+1);exit}' ${J_CONF}
-    return
-  else
-    echo ${LOCAL}
-  fi
-  return
+  ### GKD: one awk pass instead of sed + up to five awk runs; runemu.sh and setsettings.sh
+  ### ask for ~60 settings per game launch. Same order as before: game ($2["$3"].$1),
+  ### platform ($2.$1), system.$1, $1, global.$1; empty values count as unset.
+  ### Names are compared as plain text (ENVIRON: no regex or backslash escapes to worry about).
+  GS_KEY="${1}" GS_PLATFORM="${2}" GS_GAME="${3}" awk '
+    BEGIN {
+      k = ENVIRON["GS_KEY"]; p = ENVIRON["GS_PLATFORM"]; g = ENVIRON["GS_GAME"]
+      if (g != "" && p != "") key[++n] = p "[\"" g "\"]." k
+      if (p != "") key[++n] = p "." k
+      key[++n] = "system." k; key[++n] = k; key[++n] = "global." k
+      for (i = 1; i <= n; i++) len[i] = length(key[i]) + 1
+    }
+    {
+      for (i = 1; i <= n; i++)
+        if (!(i in val) && substr($0, 1, len[i]) == key[i] "=")
+          val[i] = substr($0, len[i] + 1)
+    }
+    END {
+      for (i = 1; i <= n; i++)
+        if (val[i] != "") { print val[i]; exit }
+    }' "${J_CONF}"
 }
 
 function wait_lock() {

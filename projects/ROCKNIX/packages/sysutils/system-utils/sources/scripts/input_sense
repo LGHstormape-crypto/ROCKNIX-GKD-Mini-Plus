@@ -176,11 +176,32 @@ stop_volume_repeat() {
 }
 
 ### Simple functions to execute button actions, including global kill.
+# Kill every descendant of a pid (not the pid itself): TERM, then KILL what is left.
+kill_tree() {
+  local PIDS="" NEW="${1}" P
+  while [ -n "${NEW}" ]; do
+    NEW="$(for P in ${NEW}; do pgrep -P ${P}; done)"
+    PIDS="${PIDS} ${NEW}"
+  done
+  [ -n "${PIDS// /}" ] || return 0
+  kill -TERM ${PIDS} 2>/dev/null
+  sleep 1
+  kill -KILL ${PIDS} 2>/dev/null
+}
+
 execute_kill() {
   if [ -e "/tmp/.process-kill-data" ]; then
     TO_KILL="$(cat /tmp/.process-kill-data)"
-    ${DEBUG} && log $0 "Execute: killall ${TO_KILL}"
-    killall ${TO_KILL} 2>/dev/null
+    ${DEBUG} && log $0 "Execute: kill ${TO_KILL}"
+    case "${TO_KILL}" in
+      "tree "*)
+        # Ports (runemu.sh): no fixed process name, end the launcher's children.
+        kill_tree "${TO_KILL#tree }" &
+        ;;
+      *)
+        killall ${TO_KILL} 2>/dev/null
+        ;;
+    esac
   fi
 }
 

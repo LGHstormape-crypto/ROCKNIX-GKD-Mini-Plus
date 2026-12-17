@@ -1,0 +1,20 @@
+From: GKD Mini Plus port
+Subject: [PATCH] power: supply: bq25890: register the supply with its fwnode
+
+Lets a battery reference the charger with "power-supplies" (the RK809
+fuel gauge on the GKD Mini Plus): the core matches suppliers by fwnode.
+---
+--- a/drivers/power/supply/bq25890_charger.c	2026-10-23 16:23:56.703949061 +0900
++++ b/drivers/power/supply/bq25890_charger.c	2026-10-23 16:23:56.704922833 +0900
+@@ -1021,7 +1021,10 @@
+ 
+ static int bq25890_power_supply_init(struct bq25890_device *bq)
+ {
+-	struct power_supply_config psy_cfg = { .drv_data = bq, };
++	struct power_supply_config psy_cfg = {
++		.drv_data = bq,
++		.fwnode = dev_fwnode(bq->dev),
++	};
+ 
+ 	/* Get ID for the device */
+ 	mutex_lock(&bq25890_id_mutex);

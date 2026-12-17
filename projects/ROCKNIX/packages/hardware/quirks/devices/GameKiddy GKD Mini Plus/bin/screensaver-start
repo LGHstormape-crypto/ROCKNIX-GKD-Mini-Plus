@@ -1,0 +1,8 @@
+#!/bin/sh
+# GameKiddy GKD Mini Plus: a "black" or "dim" screensaver turns the backlight off (ES only paints black).
+case "$1" in black|dim) ;; *) exit 0 ;; esac
+# Not while a text window (hotkey help, game guide) is open: it has the focus, so the keys that
+# should end the screensaver never reach ES and the screen would stay dark. bin/gkd-help taps a
+# key for ES when the help closes.
+pidof sdl2text >/dev/null && exit 0
+for b in /sys/class/backlight/*/bl_power; do echo 4 > "$b"; done

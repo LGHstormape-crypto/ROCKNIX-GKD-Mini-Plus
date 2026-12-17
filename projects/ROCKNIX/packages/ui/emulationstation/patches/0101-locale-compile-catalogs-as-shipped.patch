@@ -1,0 +1,24 @@
+From: GKD Mini Plus port
+Subject: [PATCH] locale: compile the catalogs as shipped
+
+The i18n target ran msgmerge -U against a .pot made with xgettext
+--keyword=_ only. Option labels from es_features.cfg are looked up with
+pgettext("game_options", ...) at runtime and never appear in that .pot,
+so msgmerge marked all of their translations obsolete and msgfmt left
+them out of the .mo files. Compile the .po files without merging.
+---
+--- a/locale/CMakeLists.txt	2026-10-31 01:35:49.384579458 +0900
++++ b/locale/CMakeLists.txt	2026-10-31 01:35:49.414351190 +0900
+@@ -18,12 +18,6 @@
+         get_filename_component (es_PO_LANG ${es_PO_INPUT} NAME_WE)
+         MESSAGE("LANG = ${es_PO_LANG}")
+         set (es_MO_OUTPUT ${es_PO_INPUT}/LC_MESSAGES/emulationstation2.mo)
+-        # update the po from the pot
+-        add_custom_command (
+-            TARGET i18n
+-            POST_BUILD
+-            COMMAND ${MSGMERGE_EXECUTABLE} -U --no-fuzzy-matching ${es_PO_INPUT}/LC_MESSAGES/emulationstation2.po ${es_POT}
+-        )
+         # compile the po to mo
+         add_custom_command (
+             TARGET i18n

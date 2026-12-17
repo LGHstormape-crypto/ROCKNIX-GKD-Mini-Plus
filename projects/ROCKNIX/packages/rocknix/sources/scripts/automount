@@ -20,6 +20,30 @@ function start_ms() {
   ### Entrypoint will be either games card found (external), or not found (internal).
   MOUNT_PATH="/storage/games-${1}"
 
+  ### Devices whose stock OS keeps games in the card root (DEVICE_GAMES_CARD_ROOT, set by
+  ### a device quirk) use that root as-is: no roms/ folder, no extra system folders.
+  ### When set to "auto", prefer standard /roms/ if it already contains non-empty game
+  ### folders, otherwise fall back to mounting the card root (stock layout).
+  if { [ "${DEVICE_GAMES_CARD_ROOT}" = "true" ] || [ "${DEVICE_GAMES_CARD_ROOT}" = "auto" ]; } && [ "${1}" = "external" ]
+  then
+    USE_CARD_ROOT=1
+    if [ "${DEVICE_GAMES_CARD_ROOT}" = "auto" ] && [ -d "${MOUNT_PATH}/roms" ]; then
+      for _probe in arcade dreamcast easyrpg fbneo gba gb gbc mame n64 nes psx psp ports rpgmaker rpgmz saturn snes; do
+        if [ -d "${MOUNT_PATH}/roms/${_probe}" ] && [ -n "$(ls -A "${MOUNT_PATH}/roms/${_probe}" 2>/dev/null)" ]; then
+          USE_CARD_ROOT=0
+          break
+        fi
+      done
+    fi
+    if [ "${USE_CARD_ROOT}" = "1" ]; then
+      log $0 "Executing bind mount of ${MOUNT_PATH} (card root) to ${MS_PATH}"
+      mount --bind ${MOUNT_PATH} ${MS_PATH}
+      CARD_ROOT_MOUNTED=1
+      return
+    fi
+    log $0 "Detected populated ${MOUNT_PATH}/roms, using standard /roms layout"
+  fi
+
   MS_DEVICE=$(get_setting system.merged.device)
   ### If the merge target isn't defined and we have an external microsd, we should use the external card by default.
   if [ -z "${MS_DEVICE}" ] && \
@@ -99,6 +123,8 @@ then
 fi
 
 function create_game_dirs() {
+  ### Leave a stock-layout card root alone.
+  [ "${CARD_ROOT_MOUNTED}" = "1" ] && return
   ### We don't want systemd to manage this or the directories could be created in the wrong location.
   if [ -e "/usr/config/system-dirs.conf" ]
   then

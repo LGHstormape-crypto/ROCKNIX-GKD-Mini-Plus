@@ -1,0 +1,53 @@
+--- a/core/emulator.cpp	2026-11-06 23:34:24.659637778 +0900
++++ b/core/emulator.cpp	2026-11-06 23:34:24.673154673 +0900
+@@ -848,6 +848,41 @@
+ 	getSh4Executor()->Stop();
+ }
+ 
++// GKD Mini Plus: remember the game id of each content file ("<path>\t<id>" lines in
++// ~/.config/flycast/gameids.txt). GKD Manager needs it to find a game's mapping file
++// (SDL_<pad>_<id>.cfg) for CHD images and encrypted NAOMI carts it cannot read itself.
++static void gkdRecordGameId()
++{
++	const char *home = getenv("HOME");
++	if (home == nullptr || settings.content.gameId.empty() || settings.content.path.empty())
++		return;
++	std::string file = std::string(home) + "/.config/flycast/gameids.txt";
++	std::string line = settings.content.path + "\t" + settings.content.gameId;
++	FILE *f = fopen(file.c_str(), "r");
++	if (f != nullptr)
++	{
++		char buf[2048];
++		while (fgets(buf, sizeof(buf), f) != nullptr)
++		{
++			std::string s(buf);
++			while (!s.empty() && (s.back() == '\n' || s.back() == '\r'))
++				s.pop_back();
++			if (s == line)
++			{
++				fclose(f);
++				return;
++			}
++		}
++		fclose(f);
++	}
++	f = fopen(file.c_str(), "a");
++	if (f != nullptr)
++	{
++		fprintf(f, "%s\n", line.c_str());
++		fclose(f);
++	}
++}
++
+ void loadGameSpecificSettings()
+ {
+ 	if (settings.platform.isConsole())
+@@ -861,6 +896,8 @@
+ 			return;
+ 	}
+ 
++	gkdRecordGameId();
++
+ 	// Default per-game settings
+ 	loadSpecialSettings();
+ 

@@ -1,0 +1,41 @@
+--- a/wiliwili/include/api/bilibili/result/dynamic_video.h
++++ b/wiliwili/include/api/bilibili/result/dynamic_video.h
+@@ -68,7 +68,27 @@
+     std::string uname;
+     uint64_t mid;
+ };
+-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(DynamicUpResult, has_update, face, uname, mid);
++// gkd: the uplist API now sends some numbers as strings ("type must be number, but is string"
++// and only "all" was listed); accept a number or a numeric string for mid / has_update.
++inline uint64_t dynamicUpNumber(const nlohmann::json& j, const char* key) {
++    if (!j.contains(key)) return 0;
++    const nlohmann::json& v = j.at(key);
++    if (v.is_number()) return v.get<uint64_t>();
++    if (v.is_boolean()) return v.get<bool>() ? 1 : 0;
++    if (v.is_string()) {
++        try {
++            return std::stoull(v.get<std::string>());
++        } catch (...) {
++        }
++    }
++    return 0;
++}
++inline void from_json(const nlohmann::json& j, DynamicUpResult& t) {
++    t.mid        = dynamicUpNumber(j, "mid");
++    t.has_update = dynamicUpNumber(j, "has_update") != 0;
++    if (j.contains("face") && j.at("face").is_string()) j.at("face").get_to(t.face);
++    if (j.contains("uname") && j.at("uname").is_string()) j.at("uname").get_to(t.uname);
++}
+ 
+ typedef std::vector<DynamicUpResult> DynamicUpListResult;
+ 
+--- a/wiliwili/source/fragment/dynamic_tab.cpp
++++ b/wiliwili/source/fragment/dynamic_tab.cpp
+@@ -264,6 +264,7 @@
+     if (brls::Application::ORIGINAL_WINDOW_HEIGHT <= 600) {
+         articleRecyclingGrid->setPaddingLeft(100);
+         articleRecyclingGrid->setPaddingRight(100);
++        upRecyclingGrid->setWidth(190);  // gkd: the UP list took a third of an 800-wide screen
+     }
+ 
+     this->tabFrame->setTabChangedAction([this](size_t index) {

@@ -1,0 +1,75 @@
+#!/usr/bin/python3
+# GKD Mini Plus battery LEDs: each of the 4 LEDs is a quarter of the battery. Discharging: a
+# quarter stays lit while it is at least half full; LED 1 blinks below 10 %. Charging: full
+# quarters lit, the quarter being charged blinks. All lit when full.
+# Uses the battery capacity when a fuel gauge provides it, else estimates from the
+# bq25890 battery voltage (rough fallback when no fuel gauge is available).
+import glob
+import time
+
+LEDS = [f'/sys/class/leds/battery-level-{i}/brightness' for i in range(1, 5)]
+CHARGER = '/sys/class/power_supply/bq25890-charger-0'
+# Stock rk817-battery ocv_table (mV at 0, 5, ... 100 %), from the vendor dtb.
+OCV = (3400, 3650, 3687, 3709, 3738, 3754, 3775, 3785, 3798, 3819, 3841,
+       3871, 3916, 3966, 3997, 4057, 4100, 4158, 4210, 4269, 4335)
+CURVE = [(mv * 1000, i * 5) for i, mv in enumerate(OCV)]
+LOAD_OFFSET = 50000         # ~0.5 A x 91 mOhm (vendor bat_res): loaded voltage reads low
+CHARGE_OFFSET = 150000      # charging raises the measured voltage
+
+
+def read(path, default=None):
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except OSError:
+        return default
+
+
+def capacity(status, volts):
+    for bat in glob.glob('/sys/class/power_supply/*/capacity'):
+        cap = read(bat)
+        if cap is not None and cap.isdigit():
+            return int(cap)
+    if volts is None:
+        return None
+    volts += -CHARGE_OFFSET if status == 'Charging' else LOAD_OFFSET
+    if volts <= CURVE[0][0]:
+        return 0
+    for (v0, p0), (v1, p1) in zip(CURVE, CURVE[1:]):
+        if volts <= v1:
+            return p0 + (p1 - p0) * (volts - v0) // (v1 - v0)
+    return 100
+
+
+def show(states):
+    for path, on in zip(LEDS, states):
+        if read(path) != ('1' if on else '0'):
+            with open(path, 'w') as f:
+                f.write('1' if on else '0')
+
+
+avg = None
+cap = None
+tick = 0
+while True:
+    status = read(f'{CHARGER}/status', 'Unknown')
+    if tick % 10 == 0:                      # voltage_now is an I2C ADC read: every 5 s is enough
+        uv = read(f'{CHARGER}/voltage_now')
+        if uv is not None and uv.isdigit():
+            avg = int(uv) if avg is None else (avg * 3 + int(uv)) // 4   # smooth load spikes
+        cap = capacity(status, avg)
+    if cap is None:
+        show([False] * 4)
+    else:
+        full = min(4, cap // 25)            # quarters that are completely full stay lit
+        blink = tick % 2 == 0
+        if status == 'Full' or full == 4:
+            show([True] * 4)
+        elif status == 'Charging':          # the quarter being charged blinks
+            show([i < full or (i == full and blink) for i in range(4)])
+        elif cap < 10:                      # low battery warning
+            show([blink, False, False, False])
+        else:                               # lit while the quarter is at least half full
+            show([i < max(1, (cap + 12) // 25) for i in range(4)])
+    tick += 1
+    time.sleep(0.5)

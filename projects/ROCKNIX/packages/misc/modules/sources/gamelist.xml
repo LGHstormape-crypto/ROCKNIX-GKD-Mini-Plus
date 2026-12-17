@@ -494,4 +494,38 @@ it's recommended to have a mouse and keyboard to modify settings.</desc>
         <players>1</players>
         <image>./images/nfs.svg</image>
      </game>
+    <game>
+        <path>./Start wiliwili.sh</path>
+        <name>wiliwili（B 站）</name>
+        <desc>第三方 B 站客户端：推荐、热门、直播、番剧、搜索、弹幕。登录：左边“我的” → 点击登录，用手机 B 站 App 扫码。A 确定，B 返回，Select 设置（界面缩放在“其他设置”），看视频时 Start 选清晰度。F1 + L3 关屏只听声音，再按一次亮屏。L1 + Select + Start 强制退出。</desc>
+        <developer>xfangfang</developer>
+        <publisher>wiliwili</publisher>
+        <rating>5.0</rating>
+        <releasedate>2026</releasedate>
+        <genre>Tool</genre>
+        <players>1</players>
+        <image>./images/wiliwili.png</image>
+    </game>
+    <game>
+        <path>./Start PC Files.sh</path>
+        <name>电脑文件（OpenList）</name>
+        <desc>通过 WiFi 打开电脑上 OpenList 共享的文件：左边是电脑，右边是游戏卡，可以把游戏、视频复制到掌机，视频、音乐点“打开”直接在线播放。账号在 开始菜单 → 网络设置 → 电脑文件（OpenList）里填，电脑地址留空会自动搜索局域网。退出后自动刷新游戏列表。</desc>
+        <developer>GKD Mini Plus port</developer>
+        <publisher>OpenList</publisher>
+        <rating>5.0</rating>
+        <releasedate>2026</releasedate>
+        <genre>Tool</genre>
+        <players>1</players>
+    </game>
+    <game>
+        <path>./PocketMZ.sh</path>
+        <name>PocketMZ（RPG Maker 游戏）</name>
+        <desc>RPG Maker MV/MZ 游戏选择界面：读 /storage/roms/rpgmaker（子文件夹就是分类），选中直接开始，退出游戏回到界面，B 返回。第一次使用时自动从 roms/ports/PocketMZ/ 或 downloads/ 里的 pocketmz.tar 安装运行环境。游戏中 Select + R1 打开 PocketMZ 菜单。</desc>
+        <developer>PocketMZ</developer>
+        <publisher>PocketMZ</publisher>
+        <rating>5.0</rating>
+        <releasedate>2026</releasedate>
+        <genre>Tool</genre>
+        <players>1</players>
+    </game>
 </gameList>

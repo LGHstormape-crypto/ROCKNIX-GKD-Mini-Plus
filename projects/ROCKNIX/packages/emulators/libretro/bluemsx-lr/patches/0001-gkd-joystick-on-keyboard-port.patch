@@ -1,0 +1,25 @@
+GKD Mini Plus: read the MSX joystick also when the port is a RetroKeyboard (the RetroArch
+keyboard mapper only works on keyboard ports), so a game can mix joystick and mapped keys.
+The log text gkd-kbd-joy also tells the GKD manager that the core has this patch.
+
+--- a/libretro.c	2026-11-12 10:42:54.656886426 +0900
++++ b/libretro.c	2026-11-12 10:43:22.741533257 +0900
+@@ -845,6 +845,8 @@
+          case RETRO_DEVICE_KEYBOARD:
+             input_devices[port] = RETRO_DEVICE_KEYBOARD;
+             init_input_descriptors(RETRO_DEVICE_KEYBOARD);
++            if (log_cb)
++               log_cb(RETRO_LOG_INFO, "gkd-kbd-joy: MSX joystick also read on keyboard port %u\n", port);
+             break;
+          default:
+             if (log_cb)
+@@ -1674,6 +1676,9 @@
+       {
+          switch (input_devices[i])
+          {
++            /* GKD: also as a keyboard (RetroArch keyboard mapper), so a game can
++             * use the MSX joystick and keys mapped to pad buttons together */
++            case RETRO_DEVICE_KEYBOARD:
+             case RETRO_DEVICE_JOYPAD:
+                if (i == 0)
+                   for (j = EC_JOY1_UP; j <= (EC_JOY1_BUTTON6); j++)

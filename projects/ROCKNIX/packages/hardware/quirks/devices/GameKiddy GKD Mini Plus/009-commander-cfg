@@ -1,0 +1,12 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: the file manager (Tools > commander, and gkd-pcfiles) draws with a
+# monospace font that has no Chinese / Japanese glyphs (file names showed as boxes). Give it
+# Noto Sans CJK as the fallback font; a font_fallback the user set is left alone.
+
+CFG=/storage/.config/commander.cfg
+CJK=/usr/share/fonts/truetype/noto-cjk/NotoSansCJKsc-Regular.otf
+
+[ -f "${CJK}" ] || exit 0
+grep -q '^font_fallback=' "${CFG}" 2>/dev/null && exit 0
+echo "font_fallback=${CJK}" >>"${CFG}"

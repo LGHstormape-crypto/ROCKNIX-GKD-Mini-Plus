@@ -1,0 +1,43 @@
+--- a/gfx/drivers/gl2.c	2026-11-07 05:28:40.893914422 +0900
++++ b/gfx/drivers/gl2.c	2026-11-07 05:28:40.907721820 +0900
+@@ -3616,6 +3616,19 @@
+             frame_width, frame_height,
+             gl->out_vp_width, gl->out_vp_height);
+ 
++      /* A "viewport" scaled pass may need a bigger FBO than the one made at
++       * init: on Wayland the window starts small and gets its fullscreen size
++       * a frame later, after the resize check below has already run with the
++       * old viewport. Grow the FBOs as soon as they are too small, or the
++       * picture stays garbled until the shader is reloaded. */
++      {
++         size_t i;
++         for (i = 0; i < (size_t)chain->fbo_pass; i++)
++            if (     gl->fbo_rect[i].max_img_width  > gl->fbo_rect[i].width
++                  || gl->fbo_rect[i].max_img_height > gl->fbo_rect[i].height)
++               gl->flags |= GL2_FLAG_SHOULD_RESIZE;
++      }
++
+       gl2_renderchain_start_render(gl, chain, video_scale_integer);
+    }
+ 
+@@ -3654,6 +3667,9 @@
+                   fbo_rect->height                = pow2_size;
+ 
+                   gl2_recreate_fbo(fbo_rect, chain->fbo[i], &chain->fbo_texture[i]);
++                  gl2_create_fbo_texture(gl, chain, (unsigned)i, chain->fbo_texture[i],
++                        config_get_ptr()->bools.video_smooth,
++                        config_get_ptr()->bools.video_force_srgb_disable);
+ 
+                   /* Update feedback texture in-place so we avoid having to
+                    * juggle two different fbo_rect structs since they get updated here. */
+@@ -3662,6 +3678,10 @@
+                      if (gl2_recreate_fbo(fbo_rect, gl->fbo_feedback,
+                               &gl->fbo_feedback_texture))
+                      {
++                        gl2_create_fbo_texture(gl, chain, gl->fbo_feedback_pass,
++                              gl->fbo_feedback_texture,
++                              config_get_ptr()->bools.video_smooth,
++                              config_get_ptr()->bools.video_force_srgb_disable);
+                         /* Make sure the feedback textures are cleared
+                          * so we don't feedback noise. */
+                         glClearColor(0.0f, 0.0f, 0.0f, 0.0f);

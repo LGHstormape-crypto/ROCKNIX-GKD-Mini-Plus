@@ -1,0 +1,290 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: Flycast hotkeys as in RetroArch (F2 held = hotkey, bin/retroarch-hotkeys.cfg)
+# and A (the right face button) confirms in the Flycast menu (flycast-sa patch 004).
+# Stock ROCKNIX also runs gptokeyb next to Flycast: it taps Enter when F2 is released alone and
+# kill -9s Flycast on F2 + Start or Select + Start, which clashes with the F2 combos below, so
+# start_flycast.sh skips it here (FLYCAST_NO_GPTOKEYB). Select alone opens the Flycast menu as in
+# stock; F1 + Select (help) and L1 + Select (+ Start, force exit) are swallowed by dummy combos.
+# Raw pad buttons (gamecontrollerdb): B 0, A 1, X 2, Y 3, L1 4, R1 5, L2 6, R2 7, Select 8, Start 9,
+# F2 10, L3 11, R3 12, D-pad 13-16, F1 17. Combos are sequential (first button first) and win over
+# single buttons. Flycast has no slow motion, FPS or reset key (F2 + L1, F2 + Y, F2 + Select).
+# NAOMI / Atomiswave use the *_arcade.cfg mappings: Select = coin, left stick = joystick,
+# buttons 1-6 = B A Y X L1 R1, L2/R2 = analog pedals. Virtual-On Oratorio Tangram (twin sticks)
+# gets the right stick as its right lever.
+# gkd.defaults.flycast-hotkeys: 2 = first layout (load F2 + R2, fast forward F2 + R3, screenshot
+# F2 + B), 3 = current one; going from 2 to 3 only moves those hotkeys in every mapping file.
+
+. /etc/profile.d/001-functions
+
+cat >/storage/.config/profile.d/068-flycast <<EOT
+export FLYCAST_NAV_SWAP_AB=1 FLYCAST_NO_GPTOKEYB=1
+EOT
+
+FLAG="$(get_setting gkd.defaults.flycast-hotkeys)"
+[ "${FLAG}" = "3" ] && exit 0
+
+CONF="/storage/.config/flycast"
+MAPS="${CONF}/mappings"
+[ -d "${CONF}" ] || cp -r /usr/config/flycast "${CONF}"
+mkdir -p "${MAPS}"
+
+COMBOS="bind0 = 10,17:btn_menu:1
+bind1 = 10,9:btn_escape:1
+bind2 = 10,11:btn_quick_save:1
+bind3 = 10,12:btn_jump_state:1
+bind4 = 10,15:btn_prev_slot:1
+bind5 = 10,16:btn_next_slot:1
+bind6 = 10,5:btn_fforward:1
+bind7 = 10,1:btn_pause:1
+bind8 = 10,2:btn_screenshot:1"
+
+EMULATOR="[emulator]
+dead_zone = 10
+mapping_name = RetroGame Joypad
+rumble_power = 100
+saturation = 100
+version = 4"
+
+if [ "${FLAG}" != "2" ]; then
+  cp -f /usr/config/flycast/mappings/SDL_Keyboard.cfg "${MAPS}/SDL_Keyboard.cfg"
+  cat >"${MAPS}/SDL_retrogame_joypad.cfg" <<EOT
+[analog]
+bind0 = 0-:btn_analog_left
+bind1 = 0+:btn_analog_right
+bind2 = 1-:btn_analog_up
+bind3 = 1+:btn_analog_down
+bind4 = 2-:axis2_left
+bind5 = 2+:axis2_right
+bind6 = 3-:axis2_up
+bind7 = 3+:axis2_down
+
+[combo]
+${COMBOS}
+bind9 = 17,8:btn_bypass_kb:1
+bind10 = 4,8:btn_bypass_kb:1
+
+[digital]
+bind0 = 0:btn_a
+bind1 = 1:btn_b
+bind2 = 2:btn_y
+bind3 = 3:btn_x
+bind4 = 4:btn_trigger_left
+bind5 = 5:btn_trigger_right
+bind6 = 6:btn_trigger2_left
+bind7 = 7:btn_trigger2_right
+bind8 = 8:btn_menu
+bind9 = 9:btn_start
+bind10 = 13:btn_dpad1_up
+bind11 = 14:btn_dpad1_down
+bind12 = 15:btn_dpad1_left
+bind13 = 16:btn_dpad1_right
+
+${EMULATOR}
+EOT
+fi
+
+# NAOMI / Atomiswave (Flycast: buttons 1-6 = DC A B C X Y Z, coin = D, test = D-pad 2 down).
+ARCADE="${MAPS}/SDL_retrogame_joypad_arcade.cfg"
+[ -e "${ARCADE}" ] || cat >"${ARCADE}" <<EOT
+[analog]
+bind0 = 0-:btn_dpad1_left
+bind1 = 0+:btn_dpad1_right
+bind2 = 1-:btn_dpad1_up
+bind3 = 1+:btn_dpad1_down
+bind4 = 2-:axis2_left
+bind5 = 2+:axis2_right
+bind6 = 3-:axis2_up
+bind7 = 3+:axis2_down
+
+[combo]
+${COMBOS}
+
+[digital]
+bind0 = 0:btn_a
+bind1 = 1:btn_b
+bind2 = 2:btn_c
+bind3 = 3:btn_x
+bind4 = 4:btn_y
+bind5 = 5:btn_z
+bind6 = 6:btn_trigger_left
+bind7 = 7:btn_trigger_right
+bind8 = 8:btn_d
+bind9 = 9:btn_start
+bind10 = 13:btn_dpad1_up
+bind11 = 14:btn_dpad1_down
+bind12 = 15:btn_dpad1_left
+bind13 = 16:btn_dpad1_right
+
+${EMULATOR}
+EOT
+
+# Virtual-On Oratorio Tangram: right lever = NAOMI buttons 5-8 (DC Y, Z, D-pad 2 left/right).
+# Triggers L1/R1 (and B/Y), turbos L2/R2 (and A/X).
+VONOT="${MAPS}/SDL_retrogame_joypad_VIRTUAL-ON ORATORIO TANGRAM_arcade.cfg"
+[ -e "${VONOT}" ] || cat >"${VONOT}" <<EOT
+[analog]
+bind0 = 0-:btn_dpad1_left
+bind1 = 0+:btn_dpad1_right
+bind2 = 1-:btn_dpad1_up
+bind3 = 1+:btn_dpad1_down
+bind4 = 2-:btn_dpad2_left
+bind5 = 2+:btn_dpad2_right
+bind6 = 3-:btn_y
+bind7 = 3+:btn_z
+
+[combo]
+${COMBOS}
+
+[digital]
+bind0 = 0:btn_a
+bind1 = 1:btn_b
+bind2 = 2:btn_c
+bind3 = 3:btn_x
+bind4 = 4:btn_a
+bind5 = 5:btn_c
+bind6 = 6:btn_b
+bind7 = 7:btn_x
+bind8 = 8:btn_d
+bind9 = 9:btn_start
+bind10 = 13:btn_dpad1_up
+bind11 = 14:btn_dpad1_down
+bind12 = 15:btn_dpad1_left
+bind13 = 16:btn_dpad1_right
+
+${EMULATOR}
+EOT
+
+# Driving games: the shared arcade mapping turns the left stick into a D-pad, so the wheel only
+# knows full lock. These get the analog wheel on the left stick X and gas / brake on the right
+# stick up / down (analog) or R2 / L2 (full). File names are the ROM header titles, which Flycast
+# keeps with their leading spaces. Written only when missing (Flycast "Make Game Config" wins).
+game_map() {
+  [ -e "${MAPS}/SDL_retrogame_joypad_$1_arcade.cfg" ] || cat >"${MAPS}/SDL_retrogame_joypad_$1_arcade.cfg"
+}
+# 18 Wheeler: A / R1 shift high/low (BTN1), Y reverse (BTN2), B horn (BTN0), X view (down).
+for GAME in "  18WHEELER" "18WHEELER"; do
+  game_map "${GAME}" <<EOT
+[analog]
+bind0 = 0-:btn_analog_left
+bind1 = 0+:btn_analog_right
+bind2 = 3-:btn_trigger_right
+bind3 = 3+:btn_trigger_left
+
+[combo]
+${COMBOS}
+
+[digital]
+bind0 = 0:btn_a
+bind1 = 1:btn_b
+bind2 = 2:btn_dpad1_down
+bind3 = 3:btn_c
+bind4 = 5:btn_b
+bind5 = 6:btn_trigger_left
+bind6 = 7:btn_trigger_right
+bind7 = 8:btn_d
+bind8 = 9:btn_start
+bind9 = 13:btn_dpad1_up
+bind10 = 14:btn_dpad1_down
+bind11 = 15:btn_dpad1_left
+bind12 = 16:btn_dpad1_right
+
+${EMULATOR}
+EOT
+done
+# Crazy Taxi: A / R1 / up = drive gear (UP), B / down = reverse gear (DOWN).
+for GAME in " CRAZY TAXI --------------"; do
+  game_map "${GAME}" <<EOT
+[analog]
+bind0 = 0-:btn_analog_left
+bind1 = 0+:btn_analog_right
+bind2 = 3-:btn_trigger_right
+bind3 = 3+:btn_trigger_left
+
+[combo]
+${COMBOS}
+
+[digital]
+bind0 = 1:btn_dpad1_up
+bind1 = 0:btn_dpad1_down
+bind2 = 5:btn_dpad1_up
+bind3 = 6:btn_trigger_left
+bind4 = 7:btn_trigger_right
+bind5 = 8:btn_d
+bind6 = 9:btn_start
+bind7 = 13:btn_dpad1_up
+bind8 = 14:btn_dpad1_down
+bind9 = 15:btn_dpad1_left
+bind10 = 16:btn_dpad1_right
+
+${EMULATOR}
+EOT
+done
+# Jambo! Safari: A / R1 = lasso lever up (BTN1), B = lever down (BTN0).
+for GAME in " JAMBO SAFARI ------------"; do
+  game_map "${GAME}" <<EOT
+[analog]
+bind0 = 0-:btn_analog_left
+bind1 = 0+:btn_analog_right
+bind2 = 3-:btn_trigger_right
+bind3 = 3+:btn_trigger_left
+
+[combo]
+${COMBOS}
+
+[digital]
+bind0 = 1:btn_b
+bind1 = 0:btn_a
+bind2 = 5:btn_b
+bind3 = 6:btn_trigger_left
+bind4 = 7:btn_trigger_right
+bind5 = 8:btn_d
+bind6 = 9:btn_start
+bind7 = 13:btn_dpad1_up
+bind8 = 14:btn_dpad1_down
+bind9 = 15:btn_dpad1_left
+bind10 = 16:btn_dpad1_right
+
+${EMULATOR}
+EOT
+done
+# Wave Runner GP: left stick = handle bar (X) and pitch (Y), right stick X = roll, throttle (RT) on
+# R2 / A or the right stick up; X = view (UP).
+for GAME in "WAVE RUNNER GP"; do
+  game_map "${GAME}" <<EOT
+[analog]
+bind0 = 0-:btn_analog_left
+bind1 = 0+:btn_analog_right
+bind2 = 1-:axis2_up
+bind3 = 1+:axis2_down
+bind4 = 2-:axis2_left
+bind5 = 2+:axis2_right
+bind6 = 3-:btn_trigger_right
+
+[combo]
+${COMBOS}
+
+[digital]
+bind0 = 1:btn_trigger_right
+bind1 = 7:btn_trigger_right
+bind2 = 2:btn_dpad1_up
+bind3 = 8:btn_d
+bind4 = 9:btn_start
+bind5 = 13:btn_dpad1_up
+bind6 = 14:btn_dpad1_down
+bind7 = 15:btn_dpad1_left
+bind8 = 16:btn_dpad1_right
+
+${EMULATOR}
+EOT
+done
+
+# Move the hotkeys in every mapping file, per-game ones (made with "Make Game Config") included.
+for MAP in "${MAPS}"/SDL_*.cfg; do
+  [ -f "${MAP}" ] || continue
+  sed -i -e 's/= 10,[0-9]*:btn_jump_state:/= 10,12:btn_jump_state:/' \
+         -e 's/= 10,[0-9]*:btn_fforward:/= 10,5:btn_fforward:/' \
+         -e 's/= 10,[0-9]*:btn_screenshot:/= 10,2:btn_screenshot:/' "${MAP}"
+done
+
+set_setting gkd.defaults.flycast-hotkeys 3

@@ -1,0 +1,60 @@
+From: GKD port
+Subject: [PATCH] power: supply: rk817: RK809 battery voltage divider
+
+The RK809 sees the battery through a resistor divider (BSP bat_res_up and
+bat_res_down, 60/20 on the GKD Mini Plus) and the BSP calibrates it with
+600/1050 mV ADC points scaled by the divider, not the RK817's 2300/4025 mV.
+With the RK817 points a gauge-only RK809 read about 0.17 V low (3.83 V
+against 3.98 V from the external charger's ADC). Read the divider from the
+optional rockchip,bat-res-up/down properties and use the BSP points.
+---
+--- a/drivers/power/supply/rk817_charger.c	2026-11-02 05:31:22.215745550 +0900
++++ b/drivers/power/supply/rk817_charger.c	2026-11-02 05:31:22.216742585 +0900
+@@ -74,6 +74,15 @@
+ 	uint32_t voltage_b;
+ 
+ 	/*
++	 * On a gauge-only RK809 the battery reaches the gauge ADC through a
++	 * divider (BSP bat_res_up/bat_res_down): the BSP calibration points
++	 * are 600/1050 mV at the ADC, (up + down) / down times that at the
++	 * battery. With the RK817 points it reads about 0.17 V low.
++	 */
++	u32 bat_res_up;
++	u32 bat_res_down;
++
++	/*
+ 	 * soc - state of charge - like the BSP this is stored as a percentage,
+ 	 * to the thousandth. BSP has a display state of charge (dsoc) and a
+ 	 * remaining state of charge (rsoc). This value will be used for both
+@@ -207,6 +216,17 @@
+ 	vcalib1 = get_unaligned_be16(bulk_reg);
+ 
+ 	/* values were taken from BSP kernel */
++	if (charger->gauge_only && charger->bat_res_down) {
++		u32 scale = charger->bat_res_up + charger->bat_res_down;
++		u32 lo = 600 * scale / charger->bat_res_down;
++		u32 hi = 1050 * scale / charger->bat_res_down;
++
++		charger->voltage_k = (hi - lo) * 1000 /
++				     ((vcalib1 - vcalib0) ? (vcalib1 - vcalib0) : 1);
++		charger->voltage_b = hi - (charger->voltage_k * vcalib1) / 1000;
++		return;
++	}
++
+ 	charger->voltage_k = (4025 - 2300) * 1000 /
+ 			     ((vcalib1 - vcalib0) ? (vcalib1 - vcalib0) : 1);
+ 	charger->voltage_b = 4025 - (charger->voltage_k * vcalib1) / 1000;
+@@ -1300,6 +1320,13 @@
+ 	charger->dev = &pdev->dev;
+ 	platform_set_drvdata(pdev, charger);
+ 
++	if (charger->gauge_only) {
++		of_property_read_u32(node, "rockchip,bat-res-up",
++				     &charger->bat_res_up);
++		of_property_read_u32(node, "rockchip,bat-res-down",
++				     &charger->bat_res_down);
++	}
++
+ 	rk817_bat_calib_vol(charger);
+ 
+ 	pscfg.drv_data = charger;

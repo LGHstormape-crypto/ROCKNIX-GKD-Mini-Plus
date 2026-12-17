@@ -1,0 +1,33 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: one sound card (no HDMI audio); the speaker amp is fed from the
+# headphone output, so playback always uses HP and the UCM profile switches the speaker.
+
+cat <<EOT >/storage/.config/profile.d/002-audio_path
+ALSA_PRIMARY_CARD=0
+DEVICE_PLAYBACK_PATH_SPK="HP"
+DEVICE_PLAYBACK_PATH_HP="HP"
+DEVICE_PLAYBACK_PATH="Playback Mux"
+EOT
+
+# Fallback: if WirePlumber failed to probe card0 at early boot (EnumProfile empty,
+# only auto_null / Dummy Output present), restart it once before common/050-audio runs.
+if grep -q 'rk817' /proc/asound/cards 2>/dev/null && systemctl is-active --quiet wireplumber; then
+  export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/var/run/0-runtime-dir}"
+  SINKS="$(timeout 3 pactl list short sinks 2>/dev/null)"
+  if [ -n "${SINKS}" ] && ! printf '%s\n' "${SINKS}" | grep -q 'alsa_output'; then
+    echo "gkd-audio: no alsa_output sink (only dummy), restarting wireplumber"
+    systemctl restart wireplumber
+    i=0
+    while [ "${i}" -lt 10 ]; do
+      sleep 0.3
+      SINK="$(timeout 2 pactl list short sinks 2>/dev/null | awk '/alsa_output/ {print $2; exit}')"
+      if [ -n "${SINK}" ]; then
+        timeout 2 pactl set-default-sink "${SINK}" 2>/dev/null
+        echo "gkd-audio: restored default sink ${SINK}"
+        break
+      fi
+      i=$((i + 1))
+    done
+  fi
+fi

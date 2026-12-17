@@ -1,0 +1,92 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# GameKiddy GKD Mini Plus: save power while the handheld is left alone. Linked as an ES
+# screensaver-start and screensaver-stop script (090-services); the black screensaver also turns
+# the backlight off (bin/screensaver-start).
+#  After gkd.idle_minutes (default 30, 0 = off) of black screen, checked every minute from then on:
+#  - power saving: CPU and GPU to their lowest clock (powersave) and CPU cores 1-3 offline; not
+#    while a game runs or a file transfer is connected (SSH from GKD 掌机管家, Samba);
+#  - sleep: also when the battery is below gkd.lowbattery_sleep_percent (default 15) and not
+#    charging. The power key wakes it, sleep.d/post/gkd-wake-screen ends the screensaver.
+#  Any key ends the screensaver: the timer stops and everything is put back as it was.
+
+UNIT=gkd-idle-sleep
+STATE=/run/gkd-idle.state
+CPU=/sys/devices/system/cpu
+POLICY=${CPU}/cpufreq/policy0
+GPU=$(ls -d /sys/class/devfreq/*.gpu 2>/dev/null | head -1)
+EMULATORS='retroarch|flycast|ppsspp|drastic|duckstation|mupen64plus|melonds|yabasanshiro|aethersx2|dolphin'
+
+screen_off() { grep -q '^4$' /sys/class/backlight/*/bl_power 2>/dev/null; }
+
+busy() {
+  cat /proc/[0-9]*/comm 2>/dev/null | grep -q -i -E "${EMULATORS}" && return 0
+  netstat -tn 2>/dev/null | awk '$6 == "ESTABLISHED" && $4 ~ /:(22|445)$/ {f = 1} END {exit !f}'
+}
+
+low_battery() {
+  local cap status
+  cap=$(cat /sys/class/power_supply/battery/capacity 2>/dev/null) || return 1
+  status=$(cat /sys/class/power_supply/battery/status 2>/dev/null)
+  case "${status}" in Charging|Full) return 1 ;; esac
+  [ "${cap}" -lt "$1" ] 2>/dev/null
+}
+
+powersave() {
+  [ -f ${STATE} ] && return
+  {
+    echo "CPU_GOV=$(cat ${POLICY}/scaling_governor)"
+    [ -n "${GPU}" ] && echo "GPU_GOV=$(cat ${GPU}/governor)"
+  } > ${STATE}
+  echo powersave > ${POLICY}/scaling_governor
+  [ -n "${GPU}" ] && echo powersave > ${GPU}/governor
+  for c in 1 2 3; do echo 0 > ${CPU}/cpu${c}/online; done 2>/dev/null
+}
+
+restore() {
+  [ -f ${STATE} ] || return
+  . ${STATE}
+  for c in 1 2 3; do echo 1 > ${CPU}/cpu${c}/online; done 2>/dev/null
+  [ -n "${CPU_GOV}" ] && echo "${CPU_GOV}" > ${POLICY}/scaling_governor
+  [ -n "${GPU}" ] && [ -n "${GPU_GOV}" ] && echo "${GPU_GOV}" > ${GPU}/governor
+  rm -f ${STATE}
+}
+
+case "$1" in
+  run)  # started below as a transient unit: run <minutes> <battery percent>
+    sleep $(( $2 * 60 ))
+    while screen_off; do
+      if busy; then
+        restore
+      else
+        powersave
+        if low_battery "$3"; then
+          logger -t gkd-idle "battery below $3%, screen off for $2+ min: suspending"
+          systemctl suspend
+          exit 0
+        fi
+      fi
+      sleep 60
+    done
+    exit 0
+    ;;
+esac
+
+# Called by ES: the event is the name of the folder the link is in.
+case "$(basename "$(dirname "$0")")" in
+  screensaver-start)
+    case "$1" in black|dim) ;; *) exit 0 ;; esac   # the screensavers that turn the screen off
+    pidof sdl2text >/dev/null && exit 0             # help / guide open: screen stays on
+    . /etc/profile.d/001-functions
+    MIN=$(get_setting gkd.idle_minutes)
+    PCT=$(get_setting gkd.lowbattery_sleep_percent)
+    systemctl stop ${UNIT} 2>/dev/null
+    [ "${MIN:-30}" -gt 0 ] 2>/dev/null &&
+      systemd-run --unit=${UNIT} --collect -q "$(readlink -f "$0")" run "${MIN:-30}" "${PCT:-15}"
+    ;;
+  screensaver-stop)
+    systemctl stop ${UNIT} 2>/dev/null
+    restore
+    ;;
+esac
+exit 0
