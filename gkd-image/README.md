@@ -113,7 +113,15 @@
 
 ---
 
-## 6. 范围与免责声明
+## 6. 配套 PC / 手机端管理工具（GKD-Manager）
+
+- **仓库主页**：[https://github.com/LGHstormape-crypto/GKD-Manager](https://github.com/LGHstormape-crypto/GKD-Manager)
+- **Windows 便携版下载**：[https://github.com/LGHstormape-crypto/GKD-Manager/releases/latest](https://github.com/LGHstormape-crypto/GKD-Manager/releases/latest)
+- **配套能力**：支持 GKD Mini Plus（ROCKNIX）WiFi / 读卡器存档自动备份与历史版本恢复、游戏与电脑游戏库挑传（含 `rpgmaker`）、Flycast / RetroArch / YabaSanshiro / Mupen64Plus 每游戏键位可视化编辑、WiFi 系统更新以及局域网手机浏览器管理。
+
+---
+
+## 7. 范围与免责声明
 
 - 本仓库包含 Broadcom BCM43430 Wi-Fi/BT 固件（`devices/RK3566/filesystem/usr/lib/kernel-overlays/base/lib/firmware/brcm/`）与系统级 PocketMZ 启动器集成接口。
 - **本仓库不包含任何游戏 ROM、模拟器 BIOS 或原厂完整系统镜像。**

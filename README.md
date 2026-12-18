@@ -13,6 +13,7 @@
 - **屏幕色温与 RGB 调色**：ES「系统设置 → 硬件 → 屏幕颜色」内置色温预设与 R/G/B 独立增益、实时预览及自定义预设保存，由 `gkd-colord`（`wlr-gamma-control-unstable-v1`）全局生效。
 - **统一热键与特色应用**：`F1 + Select` 三语热键说明、`F1 + L3` 息屏听声音、`F1 + L1 + R1` 街机竖屏打飞机（TATE）模式、统一 `F2` 模拟器热键；支持 Flycast 中文版（DC/NAOMI 1.992 GHz 超频）、YabaSanshiro/Mupen64Plus 每游戏独立键位、ONScripter、PocketMZ（RPGMZ）与 `wiliwili`。
 - **完整特性、热键速查表、色温设定、源码编译与引导区提取指南请见：[gkd-image/README.md](gkd-image/README.md)**；成品镜像下载请前往 **[Releases](https://github.com/LGHstormape-crypto/ROCKNIX-GKD-Mini-Plus/releases)**。
+- **配套 PC / 手机管理工具（[GKD-Manager / 掌机管家](https://github.com/LGHstormape-crypto/GKD-Manager)）**：支持 GKD Mini Plus（ROCKNIX）WiFi / 读卡器存档自动备份与历史版本恢复、游戏与电脑游戏库传输（含 `rpgmaker`）、每游戏键位可视化编辑、WiFi 系统更新及局域网手机网页管理；便携版下载见 **[GKD-Manager Releases](https://github.com/LGHstormape-crypto/GKD-Manager/releases/latest)**。
 
 ---
 
